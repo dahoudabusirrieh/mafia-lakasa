@@ -1053,8 +1053,8 @@ function dashboardHTML(){
     <h2 class="big">${esc(S.names[i])}</h2>
     <div class="portrait" style="margin:0 auto;width:220px;height:220px">${portraitSVG(S.roles[i],"rev")}</div>
     <div style="font-size:24px;font-weight:800;color:var(--gold)">${esc(S.roles[i])}</div>
-    ${n.boyPending?`<p>افتح لوحة الليدر لتسجيل قرار الولد الصالح.</p>`:""}
-    <button class="primary" id="revealContinue">متابعة</button></div>`;
+    ${n.boyPending?`<p>الولد الصالح بيقرّر هسا مين يطلع معه.</p>`:""}
+    <button class="primary" id="revealContinue" style="min-height:60px;font-size:19px">▶️ كمّل اللعبة</button></div>`;
   }
   if(n.winner){
     return `<div class="stack center">
@@ -1074,16 +1074,17 @@ function dashboardHTML(){
   ${n.boyPending?`<div class="gold" style="font-weight:700">بانتظار قرار الولد الصالح</div>`:""}
   <div class="card row"><span>👥 ${S.names.length-n.dead.size} أحياء</span><div class="spacer"></div>
   <span>💤 ${n.dead.size} خارج اللعبة</span></div>
-  ${n.voteNote?`<div class="gold" style="white-space:pre-line">${esc(n.voteNote)}</div>`:""}
+  ${n.voteNote?`<div class="gold" style="white-space:pre-line;font-weight:700">${esc(n.voteNote)}</div>`:""}
+  ${(n.boyPending||n.voteNote)?`<button class="primary" id="continueBtn" style="min-height:64px;font-size:20px">▶️ كمّل اللعبة</button>
+    <p class="muted" style="margin:0;font-size:14px">${n.boyPending?"قرار الولد الصالح من لوحة الليدر":n.day?"مننتقل لليلة الجاي ولوحة الليدر":"منبلّش الليل من لوحة الليدر"}</p>`:""}
   ${n.canVote?`<button class="primary" id="voteBtn">${esc(S.ballot.voters.length?S.ballot.resumeLabel:(n.day?"تصويت النهار":"تصويت أول الجولة"))}</button>`:""}
   ${S.ballot.voters.length?`<button class="danger" id="cancelVoteBtn">إلغاء التصويت</button>`
-    :`<button class="primary" id="leaderBtn">لوحة الليدر</button>
+    :`${(n.boyPending||n.voteNote)?"":`<button class="primary" id="leaderBtn">لوحة الليدر</button>`}
       ${!n.day&&!n.boyPending?`<button class="bordered" id="narratorBtn">🎙️ راوي الليل</button>`:""}`}
   ${dead.length?`<b>مقبرة اللاعبين</b><div class="stack" style="gap:9px;text-align:start">${dead.map(i=>`
     <div class="grave"><span style="font-size:22px">🚫</span><span class="strike">${esc(S.names[i])}</span>
     <span class="spacer"></span><b class="gold">${ROLE_ICON[S.roles[i]]} ${esc(S.roles[i])}</b></div>`).join("")}</div>`:""}
   <button class="ghost" id="cancelRound2">إلغاء الجولة</button>
-  ${n.day&&!n.boyPending&&!S.ballot.voters.length?`<button class="primary" id="nextNightBtn">بدء ليلة جديدة</button>`:""}
   </div>`;
 }
 function finaleHTML(){
@@ -1093,10 +1094,26 @@ function finaleHTML(){
     :`<div style="height:112px;display:grid;place-items:center;font-size:30px">🌙</div><div>•••</div>`}
   </div>`).join("")}</div>`;
 }
+/* Single clear way forward from every result state: boy decision ->
+   leader panel; day vote/tie result -> next night + leader panel;
+   pre-first-night vote result -> night 1 leader panel. */
+function continueGame(){
+  const n=S.night;
+  if(n.winner){closeModal();render();return;}
+  if(n.boyPending){n.pendingReveal=null;save();render();leaderModal(0);return;}
+  S.ballot=new Ballot([]);
+  if(n.day&&n.voteNote){n.next();save();cue("Storm");flash();render();leaderModal(0);return;}
+  save();render();leaderModal(0);
+}
 function bindDashboard(){
   const n=S.night;
   const rc=$("revealContinue");
-  if(rc)rc.onclick=()=>{n.pendingReveal=null;save();render();};
+  if(rc)rc.onclick=()=>{
+    if(n.boyPending){continueGame();return;}
+    n.pendingReveal=null;save();render();
+  };
+  const cb=$("continueBtn");
+  if(cb)cb.onclick=continueGame;
   const fr=$("finalRevealBtn");
   if(fr)fr.onclick=()=>{S.finalReveal=true;S.finaleShown=0;render();
     const step=()=>{if(S.finaleShown<S.names.length){S.finaleShown++;render();
@@ -1119,9 +1136,6 @@ function bindDashboard(){
   const nb=$("narratorBtn");if(nb)nb.onclick=narratorModal;
   const cr=$("cancelRound2");
   if(cr)cr.onclick=()=>confirmDlg("إلغاء الجولة يمسح الكروت والملاحظات. الأسماء بتضل.","إلغاء الجولة",clearGame);
-  const nn=$("nextNightBtn");
-  if(nn)nn.onclick=()=>confirmDlg("بدء ليلة جديدة بنفس الكروت؟ الملاحظات بتضل محفوظة.","بدء ليلة جديدة",()=>{
-    n.next();save();cue("Storm");flash();render();});
 }
 function flash(){
   const f=$("flash");f.style.visibility="visible";f.style.opacity=1;
@@ -1226,7 +1240,8 @@ function dayPanelHTML(head){
   openModal(`${head}<div class="stack">
   <p class="center" style="font-weight:700;white-space:pre-line">${esc(n.reports[n.reports.length-1]||"")}</p>
   <p class="muted center" style="font-size:13px">${n.boyPending?"الولد الصالح طلع. اختار لاعب يطلع معه":"إدارة اللاعبين · اضغط لتسجيل خروج لاعب"}</p>
-  ${n.boyPending?`<button class="bordered" id="skipBoy">الولد ما بدّه يطلّع حدا</button>`:""}
+  ${n.boyPending?`<button class="bordered" id="skipBoy">الولد ما بدّه يطلّع حدا</button>`
+    :n.voteNote?`<button class="primary" id="dayContinue" style="min-height:60px;font-size:19px">▶️ كمّل اللعبة</button>`:""}
   <div class="stack" style="gap:9px">${S.names.map((nm,i)=>{
     const gone=n.dead.has(i);
     return `<button class="pick" data-out="${i}" ${gone?"disabled":""}>
@@ -1234,11 +1249,12 @@ function dayPanelHTML(head){
     <span>${gone?ROLE_ICON[S.roles[i]]+" "+esc(S.roles[i]):n.silenced===i?"🔇 مُسكّت":"حي"}</span></button>`;}).join("")}</div>
   </div>`,true);
   $("leaderClose").onclick=closeModal;
+  const dc=$("dayContinue");
+  if(dc)dc.onclick=continueGame;
   const sk=$("skipBoy");
   if(sk)sk.onclick=()=>confirmDlg("تأكيد التنازل عن اختيار الولد؟","تأكيد التنازل",()=>{
     n.boyChoice(null,S.roles,S.names);save();settle();
-    if(n.winner)closeModal();else leaderModal(0);
-    render();});
+    closeModal();render();});
   document.querySelectorAll("[data-out]").forEach(b=>b.onclick=()=>{
     const i=+b.dataset.out;
     confirmDlg("تأكيد خروج "+S.names[i]+"؟ قد تنتهي الجولة.","تأكيد الخروج",()=>{
@@ -1340,9 +1356,12 @@ function voteModal(){
     <div class="portrait" style="margin:0 auto;width:240px;height:240px">${portraitSVG(S.roles[i],"vote")}</div>
     <div style="font-size:24px;font-weight:800;color:var(--gold)">${esc(S.roles[i])}</div>
     <p>عدد الأصوات: ${b.counts[i]||0}</p>
-    ${S.roles[i]==="ولد الصالحين"?`<p>افتح لوحة الليدر لتسجيل قرار الولد الصالح.</p>`:""}
-    <button class="primary" id="voteContinue">متابعة اللعبة</button></div>`,true);
-    $("voteContinue").onclick=()=>{closeModal();render();};
+    ${n.boyPending?`<p>الولد الصالح بيقرّر هسا مين يطلع معه.</p>`:""}
+    <button class="primary" id="voteContinue" style="min-height:60px;font-size:19px">▶️ كمّل اللعبة</button></div>`,true);
+    $("voteContinue").onclick=()=>{
+      if(n.boyPending){continueGame();return;}
+      closeModal();render();
+    };
     return;
   }
   let body="";
