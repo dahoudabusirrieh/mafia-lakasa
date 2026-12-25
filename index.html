@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>لاكسا مافيا · Lakasa Mafia</title>
 <meta name="theme-color" content="#091c1d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -13,22 +13,30 @@
 :root{--gold:#fac975;--pine:#091c1d;--card:rgba(255,255,255,.07);--muted:rgba(255,255,255,.62)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;background:#000;color:#fff;font-family:-apple-system,"SF Arabic",system-ui,"Segoe UI",Tahoma,Arial,sans-serif}
-body{min-height:100dvh}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{width:100%;max-width:100%;overflow-x:hidden;overscroll-behavior-y:none}
+body{min-height:100dvh;touch-action:manipulation}
+body.modal-open{overflow:hidden}
+button,input,textarea,select,label{touch-action:manipulation}
+button{-webkit-user-select:none;user-select:none}
+img,svg{max-width:100%}
+body.kb-open .sticky{backdrop-filter:none;-webkit-backdrop-filter:none}
+body.kb-open #bg{transition:none}
 #bg{position:fixed;inset:0;z-index:0;background:linear-gradient(135deg,#143b36,#091c1d 55%,#000);transition:background .6s}
 #bg.day{background:linear-gradient(135deg,#8a4d2e,#1a4a59 55%,#091c1d)}
 #flash{position:fixed;inset:0;background:rgba(255,255,255,.16);z-index:1;pointer-events:none;opacity:0;transition:opacity .7s}
-#app{position:relative;z-index:2;max-width:640px;margin:0 auto;padding:10px 22px calc(18px + env(safe-area-inset-bottom))}
-header{display:flex;align-items:center;gap:10px;padding:8px 0}
+#app{position:relative;z-index:2;width:100%;max-width:640px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
+header{display:flex;align-items:center;gap:6px;padding:8px 0;min-width:0}
 header .moon{font-size:22px}
-header h1{font-size:17px;margin:0}
+header h1{font-size:17px;margin:0;white-space:nowrap;line-height:1.25}
 header .credit{font-size:12px;font-weight:600;color:var(--gold)}
-.iconbtn{background:none;border:0;color:#fff;font-size:20px;width:42px;height:44px;cursor:pointer}
-.notesbtn{background:rgba(250,201,117,.12);border:0;color:#fff;font-weight:700;font-size:14px;padding:0 12px;min-height:44px;border-radius:12px;cursor:pointer}
+.iconbtn{background:none;border:0;color:#fff;font-size:20px;width:42px;height:44px;cursor:pointer;flex:none;padding:0}
+.notesbtn{background:rgba(250,201,117,.12);border:0;color:#fff;font-weight:700;font-size:14px;padding:0 12px;min-height:44px;border-radius:12px;cursor:pointer;white-space:nowrap;flex:none}
 .primary{display:block;width:100%;border:0;cursor:pointer;background:var(--gold);color:var(--pine);font-size:17px;font-weight:700;min-height:54px;border-radius:999px;padding:10px 16px;text-align:center}
 .primary:disabled{background:rgba(255,255,255,.11);color:rgba(255,255,255,.68);cursor:default}
 .bordered{display:block;width:100%;cursor:pointer;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35);font-size:16px;font-weight:600;min-height:48px;border-radius:999px;padding:10px 16px;text-align:center}
 .danger{background:none;border:0;color:#ff6b5e;font-size:16px;cursor:pointer;padding:10px}
-.ghost{background:none;border:0;color:var(--muted);font-size:15px;cursor:pointer;padding:10px}
+.ghost{background:none;border:0;color:var(--muted);font-size:15px;cursor:pointer;padding:10px 6px;white-space:nowrap}
 .gold{color:var(--gold)} .muted{color:var(--muted)} .center{text-align:center}
 .card{background:var(--card);border-radius:16px;padding:14px}
 h2.big{font-size:30px;margin:8px 0} h2.title{font-size:23px;margin:8px 0}
@@ -45,17 +53,19 @@ h2.big{font-size:30px;margin:8px 0} h2.title{font-size:23px;margin:8px 0}
 .switch input:checked + i:after{transform:translateX(-20px)}
 .deckgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
 .deckcell{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.065);border-radius:12px;padding:8px;min-height:42px;font-size:14px}
-.player{display:flex;align-items:center;gap:14px;width:100%;text-align:start;background:rgba(255,255,255,.055);border:0;color:#fff;border-radius:18px;padding:9px 14px;cursor:pointer;font-size:16px}
+.player{display:flex;align-items:center;gap:14px;width:100%;min-width:0;text-align:start;background:rgba(255,255,255,.055);border:0;color:#fff;border-radius:18px;padding:9px 14px;cursor:pointer;font-size:16px;overflow-wrap:anywhere}
 .player .num{width:38px;height:38px;flex:none;display:grid;place-items:center;background:rgba(250,201,117,.10);border-radius:50%;font-weight:700;font-size:14px}
 .player .sub{font-size:12px;color:var(--muted)}
 .addbtn{background:rgba(250,201,117,.13);border:0;color:#fff;font-weight:700;font-size:14px;padding:0 16px;height:42px;border-radius:999px;cursor:pointer}
 .addbtn:disabled{opacity:.45}
 .sticky{position:sticky;bottom:8px;background:rgba(20,30,30,.72);backdrop-filter:blur(14px);border-radius:999px;padding:6px}
 progress{width:100%;height:6px;accent-color:var(--gold)}
-.modal{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
-.sheet{background:var(--pine);width:100%;max-width:640px;max-height:94dvh;overflow:auto;border-radius:22px 22px 0 0;padding:20px;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
-.sheet.full{height:100dvh;max-height:none;border-radius:0}
-.row{display:flex;align-items:center;gap:10px}
+.modal{position:fixed;left:0;right:0;top:var(--vvt,0px);height:var(--vvh,100dvh);z-index:10;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;touch-action:none}
+.sheet{background:var(--pine);width:100%;max-width:640px;max-height:calc(var(--vvh,100dvh) - env(safe-area-inset-top) - 10px);overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;border-radius:22px 22px 0 0;padding:20px;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+body.kb-open .sheet{padding-bottom:14px}
+.sheet.full{height:var(--vvh,100dvh);max-height:var(--vvh,100dvh);border-radius:0;padding-top:calc(20px + env(safe-area-inset-top))}
+.row{display:flex;align-items:center;gap:10px;min-width:0}
+.row>*{min-width:0}
 .spacer{flex:1}
 input[type=text],input[type=tel],input[type=password],textarea{width:100%;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16);color:#fff;border-radius:12px;padding:13px;font-size:17px;font-family:inherit}
 label.fl{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
@@ -75,7 +85,7 @@ label.fl{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
 .callbtn{display:flex;gap:10px;width:100%;text-align:start;border:0;cursor:pointer;color:#fff;background:rgba(250,201,117,.06);border-radius:15px;padding:14px;font-size:16px;font-family:inherit}
 .callbtn.on{background:rgba(250,201,117,.23)}
 input[type=range]{flex:1;accent-color:var(--gold)}
-select{background:rgba(255,255,255,.1);color:#fff;border:0;border-radius:10px;padding:10px;font-size:15px;max-width:60%}
+select{background:rgba(255,255,255,.1);color:#fff;border:0;border-radius:10px;padding:10px;font-size:16px;max-width:60%}
 .seg{display:flex;background:rgba(255,255,255,.12);border-radius:10px;padding:3px}
 .seg button{flex:1;border:0;background:transparent;color:#fff;padding:8px;border-radius:8px;font-size:15px;cursor:pointer}
 .seg button.on{background:rgba(255,255,255,.28);font-weight:700}
@@ -569,8 +579,36 @@ function confirmDlg(title,confirmLabel,onOk,msg){
 }
 function openModal(html,full){
   $("modal").innerHTML=`<div class="modal"><div class="sheet${full?" full":""}">${html}</div></div>`;
+  document.body.classList.add("modal-open");syncViewport();
 }
-function closeModal(){$("modal").innerHTML="";stopDefenseTick();}
+function closeModal(){$("modal").innerHTML="";document.body.classList.remove("modal-open");stopDefenseTick();}
+/* Keyboard / zoom handling (iOS Safari): track the visual viewport so sheets
+   sit above the keyboard, keep the focused field visible, and kill zoom. */
+function syncViewport(){
+  const vv=window.visualViewport;
+  const h=vv?vv.height:window.innerHeight, top=vv?vv.offsetTop:0;
+  const root=document.documentElement.style;
+  root.setProperty("--vvh",h+"px");root.setProperty("--vvt",top+"px");
+  document.body.classList.toggle("kb-open",window.innerHeight-h>120);
+}
+if(window.visualViewport){
+  window.visualViewport.addEventListener("resize",syncViewport);
+  window.visualViewport.addEventListener("scroll",syncViewport);
+}
+window.addEventListener("resize",syncViewport);
+window.addEventListener("orientationchange",()=>setTimeout(syncViewport,60));
+syncViewport();
+document.addEventListener("focusin",e=>{
+  const t=e.target;
+  if(t&&t.matches&&t.matches("input,textarea,select")){
+    syncViewport();
+    setTimeout(()=>{syncViewport();
+      try{t.scrollIntoView({block:"center",behavior:"smooth"});}catch(_){}},320);
+  }
+});
+document.addEventListener("dblclick",e=>e.preventDefault(),{passive:false});
+["gesturestart","gesturechange","gestureend"].forEach(ev=>
+  document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
 /* ===== Header + main render ===== */
 function headerHTML(){
   return `<header><span class="moon">🌙</span>
@@ -578,7 +616,7 @@ function headerHTML(){
   <div class="spacer"></div>
   ${S.stage==="done"?`<button class="notesbtn" id="notesBtn">ملاحظات</button>`:""}
   ${S.stage==="card"?`<button class="ghost" id="cancelRound">إلغاء الجولة</button>`:""}
-  <button class="ghost" id="logoutBtn" style="font-size:13px">تسجيل خروج</button>
+  <button class="ghost" id="logoutBtn" style="font-size:16px">تسجيل خروج</button>
   <button class="iconbtn" id="soundBtn" aria-label="${S.sound?"كتم الغابة":"تشغيل الغابة"}">${S.sound?"🔊":"🔇"}</button>
   </header>`;
 }
@@ -691,39 +729,58 @@ function contactEditor(index,phoneOnly){
   let phone=index!=null?bookNumber(S.names[index]):"";
   const original=index!=null?S.names[index]:null;
   const draw=()=>{
-    const clean=name.trim(),norm=normalizedPhone(phone);
-    let warning=null;
-    if(clean.length>128)warning="الاسم طويل، اختصره لو سمحت.";
-    else if(S.names.some((n,i)=>i!==index&&n.toLowerCase()===clean.toLowerCase()))warning="الاسم موجود. اختار لقب مختلف.";
-    else if(norm===null)warning="تأكد من الرقم ومفتاح الدولة.";
-    else if(norm&&Object.entries(S.book).some(([k,v])=>k!==(original||"").toLowerCase()&&v===norm))
-      warning="الرقم مرتبط بلاعب ثاني. عدّله عنده أولاً.";
     openModal(`<div class="row"><button class="ghost" id="ceCancel">إلغاء</button>
     <div class="spacer"></div><b>${phoneOnly?"رقم واتساب":index==null?"إضافة لاعب":"تعديل اللاعب"}</b>
     <div class="spacer"></div>
-    <button class="ghost" id="ceSave" style="color:var(--gold);font-weight:700" ${!clean||warning?"disabled":""}>حفظ</button></div>
+    <button class="ghost" id="ceSave" style="color:var(--gold);font-weight:700">حفظ</button></div>
     <label class="fl">اللاعب</label>
-    ${phoneOnly?`<b>${esc(name)}</b>`:`<input type="text" id="ceName" value="${esc(name)}" placeholder="اسم اللاعب" autocomplete="off">`}
+    ${phoneOnly?`<b>${esc(name)}</b>`:`<input type="text" id="ceName" name="lakasa-player" value="${esc(name)}" placeholder="اسم اللاعب" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="next">`}
     <label class="fl">واتساب · اختياري</label>
-    <input type="tel" id="cePhone" dir="ltr" value="${esc(phone)}" placeholder="+972 5X XXX XXXX">
-    ${norm?`<div class="row" style="margin-top:10px"><span>رقم واتساب</span><div class="spacer"></div><span dir="ltr">${esc(norm)}</span></div>`:""}
-    ${phone?`<button class="danger" id="ceClearPhone">مسح الرقم</button>`:""}
+    <input type="tel" id="cePhone" name="lakasa-phone" dir="ltr" value="${esc(phone)}" placeholder="+972 5X XXX XXXX" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="done">
+    <div class="row" id="ceNormRow" style="margin-top:10px" hidden><span>رقم واتساب</span><div class="spacer"></div><span dir="ltr" id="ceNorm"></span></div>
+    <button class="danger" id="ceClearPhone" hidden>مسح الرقم</button>
     <p class="muted" style="font-size:13px">اكتب الرقم مع مفتاح الدولة. الرقم المحلي من ١٠ خانات اللي ببدأ بـ 05 بنضيف له ‎+972. لغيره اكتب المفتاح مثل ‎+970. تغيير الاسم بيمسح الرقم القديم.</p>
-    ${warning?`<p class="warn">${esc(warning)}</p>`:""}
+    <p class="warn" id="ceWarn" hidden></p>
     ${!phoneOnly&&index!=null?`<button class="bordered" id="ceReplace">استبدال بلاعب جديد</button>
     ${S.names.length>6?`<button class="danger" id="ceDelete" style="width:100%">إزالة اللاعب ورقمه</button>`:""}`:""}`);
+    /* Typing must never rebuild the sheet: rebuilding innerHTML on every
+       keystroke dropped the focus/composition and ate letters on iOS.
+       update() only touches the warning / save-button / norm row. */
+    const update=()=>{
+      const clean=name.trim(),norm=normalizedPhone(phone);
+      let warning=null;
+      if(clean.length>128)warning="الاسم طويل، اختصره لو سمحت.";
+      else if(S.names.some((n,i)=>i!==index&&n.toLowerCase()===clean.toLowerCase()))warning="الاسم موجود. اختار لقب مختلف.";
+      else if(norm===null)warning="تأكد من الرقم ومفتاح الدولة.";
+      else if(norm&&Object.entries(S.book).some(([k,v])=>k!==(original||"").toLowerCase()&&v===norm))
+        warning="الرقم مرتبط بلاعب ثاني. عدّله عنده أولاً.";
+      $("ceSave").disabled=!clean||!!warning;
+      $("ceSave").style.opacity=$("ceSave").disabled?".4":"1";
+      const w=$("ceWarn");w.hidden=!warning;w.textContent=warning||"";
+      $("ceNormRow").hidden=!norm;if(norm)$("ceNorm").textContent=norm;
+      $("ceClearPhone").hidden=!phone;
+    };
     $("ceCancel").onclick=closeModal;
-    const nameEl=$("ceName");
-    if(nameEl){nameEl.oninput=e=>{const before=name;name=e.target.value;
-      if(original&&before===original&&name!==original)phone="";draw();
-      const el=$("ceName");el.focus();el.setSelectionRange(el.value.length,el.value.length);};}
-    $("cePhone").oninput=e=>{phone=e.target.value;draw();
-      const el=$("cePhone");el.focus();el.setSelectionRange(el.value.length,el.value.length);};
-    const cp=$("ceClearPhone");if(cp)cp.onclick=()=>{phone="";draw();};
-    const rp=$("ceReplace");if(rp)rp.onclick=()=>{name="";phone="";draw();};
+    const nameEl=$("ceName"),phoneEl=$("cePhone");
+    if(nameEl){
+      nameEl.oninput=e=>{const before=name;name=e.target.value;
+        if(original&&before===original&&name!==original){phone="";phoneEl.value="";}
+        update();};
+      nameEl.addEventListener("keydown",e=>{
+        if(e.key==="Enter"){e.preventDefault();phoneEl.focus();}});
+    }
+    phoneEl.oninput=e=>{phone=e.target.value;update();};
+    phoneEl.addEventListener("keydown",e=>{
+      if(e.key==="Enter"){e.preventDefault();
+        if(!$("ceSave").disabled)commit(name.trim(),phone);}});
+    $("ceClearPhone").onclick=()=>{phone="";phoneEl.value="";update();phoneEl.focus();};
+    const rp=$("ceReplace");if(rp)rp.onclick=()=>{name="";phone="";
+      if(nameEl)nameEl.value="";phoneEl.value="";update();if(nameEl)nameEl.focus();};
     const del=$("ceDelete");
-    if(del)del.onclick=()=>confirmDlg("إزالة اللاعب ورقمه من القعدة؟","إزالة",()=>commit(null,""));
-    $("ceSave").onclick=()=>commit(clean,phone);
+    if(del)del.onclick=()=>{confirmDlg("إزالة اللاعب ورقمه من القعدة؟","إزالة",()=>commit(null,""));
+      $("cfCancel").onclick=()=>{draw();const f=$("ceName")||$("cePhone");if(f)f.focus();};};
+    $("ceSave").onclick=()=>commit(name.trim(),phone);
+    update();
   };
   const commit=(newName,newPhone)=>{
     let list=[...S.names];
@@ -1338,8 +1395,11 @@ function notesModal(back){
   }).join("")}
   </div>`,true);
   $("notesDone").onclick=()=>{save();if(back)back();else{closeModal();render();}};
-  document.querySelectorAll("[data-memo]").forEach(t=>t.oninput=e=>{
-    n.memos[+e.target.dataset.memo]=e.target.value;save();});
+  let memoTimer=null;
+  document.querySelectorAll("[data-memo]").forEach(t=>{
+    t.setAttribute("autocomplete","off");t.setAttribute("spellcheck","false");
+    t.oninput=e=>{n.memos[+e.target.dataset.memo]=e.target.value;
+      clearTimeout(memoTimer);memoTimer=setTimeout(save,600);};});
 }
 /* ===== Standings ===== */
 function standingsModal(){
@@ -1599,16 +1659,16 @@ async function isAuthed(){
 }
 function renderLogin(err){
   $("bg").className="";
-  $("app").innerHTML=`<div class="stack center" style="min-height:86dvh;justify-content:center">
+  $("app").innerHTML=`<div class="stack center" style="min-height:calc(var(--vvh,100dvh) - 60px);justify-content:center">
   <div style="font-size:58px">🌙</div>
   <h2 class="big" style="margin-bottom:0">لاكسا مافيا</h2>
   <div class="eng" dir="ltr">Lakasa Mafia</div>
   <p class="muted">تسجيل الدخول للمتابعة</p>
   <div class="card stack" style="text-align:start">
     <div><label class="fl" style="margin-top:0">اسم المستخدم</label>
-    <input type="text" id="loginUser" autocomplete="username" autocapitalize="none"></div>
+    <input type="text" id="loginUser" autocomplete="username" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="next"></div>
     <div><label class="fl">كلمة السر</label>
-    <input type="password" id="loginPass" autocomplete="current-password"></div>
+    <input type="password" id="loginPass" autocomplete="current-password" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="go"></div>
     ${err?`<p class="warn" style="margin:0">${esc(err)}</p>`:""}
     <button class="primary" id="loginBtn">دخول</button>
   </div></div>`;
@@ -1726,7 +1786,7 @@ function qrHostModal(){
     openModal(`<div class="stack center">
     <h2 class="title">تأكيد ${esc(pl.name)}</h2>
     <p class="muted">اسأله: شو الرقم اللي طالع على تلفونك؟ واكتب الرقمين هون.</p>
-    <input type="text" id="confirmDigits" inputmode="numeric" autocomplete="off"
+    <input type="text" id="confirmDigits" inputmode="numeric" pattern="[0-9]*" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="go"
       maxlength="2" dir="ltr" placeholder="••"
       style="text-align:center;font-size:34px;font-weight:800;letter-spacing:8px">
     <p class="warn" id="confirmErr" style="margin:0" hidden></p>
@@ -1818,14 +1878,14 @@ function renderJoin(code){
   const key="lakasaQrPlayer:"+code;
   let me=null;try{me=JSON.parse(localStorage.getItem(key)||"null");}catch(_){}
   if(!me||!me.playerToken){
-    $("app").innerHTML=`<div class="stack center" style="min-height:86dvh;justify-content:center">
+    $("app").innerHTML=`<div class="stack center" style="min-height:calc(var(--vvh,100dvh) - 60px);justify-content:center">
     <div style="font-size:58px">🌙</div>
     <h2 class="big" style="margin-bottom:0">لاكسا مافيا</h2>
     <div class="eng" dir="ltr">Lakasa Mafia</div>
     <p class="muted">غرفة ${esc(code)} · سجّل اسمك عشان يوصلك كرتك</p>
     <div class="card stack" style="text-align:start">
       <div><label class="fl" style="margin-top:0">اسمك</label>
-      <input type="text" id="joinName" autocomplete="off" placeholder="اسم اللاعب"></div>
+      <input type="text" id="joinName" name="lakasa-player" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="go" placeholder="اسم اللاعب"></div>
       <p class="warn" id="joinErr" style="margin:0" hidden></p>
       <button class="primary" id="joinBtn">انضمام</button>
     </div></div>`;
@@ -1855,7 +1915,7 @@ function renderJoin(code){
   const draw=(state)=>{
     if(state.status!=="dealt"){
       const digits=state.digits||me.digits;
-      $("app").innerHTML=`<div class="stack center" style="min-height:86dvh;justify-content:center">
+      $("app").innerHTML=`<div class="stack center" style="min-height:calc(var(--vvh,100dvh) - 60px);justify-content:center">
       <div style="font-size:58px">🌙</div>
       <h2 class="big" style="margin-bottom:0">لاكسا مافيا</h2>
       <div class="eng" dir="ltr">Lakasa Mafia</div>
@@ -1874,14 +1934,14 @@ function renderJoin(code){
       return;
     }
     if(!state.role){
-      $("app").innerHTML=`<div class="stack center" style="min-height:86dvh;justify-content:center">
+      $("app").innerHTML=`<div class="stack center" style="min-height:calc(var(--vvh,100dvh) - 60px);justify-content:center">
       <div style="font-size:58px">🌙</div>
       <h2 class="big" style="margin-bottom:0">لاكسا مافيا</h2>
       <div class="eng" dir="ltr">Lakasa Mafia</div>
       <p class="muted">الكروت توزّعت قبل ما تتأكّد، فما وصلك كرت.<br>احكي مع المضيف.</p></div>`;
       return;
     }
-    $("app").innerHTML=`<div class="stack center" style="min-height:86dvh;justify-content:center">
+    $("app").innerHTML=`<div class="stack center" style="min-height:calc(var(--vvh,100dvh) - 60px);justify-content:center">
     <div class="gold">${esc(me.name)} · هادا كرتك إنت بس</div>
     <div class="secretcard">
       ${joinRevealed?`<div class="stack center" style="gap:8px">
@@ -1920,7 +1980,7 @@ function renderJoin(code){
       if(String(e.message).includes("not found")||String(e.message).includes("unauthorized")){
         if(joinPoll)clearInterval(joinPoll);
         localStorage.removeItem(key);
-        $("app").innerHTML=`<div class="stack center" style="min-height:86dvh;justify-content:center">
+        $("app").innerHTML=`<div class="stack center" style="min-height:calc(var(--vvh,100dvh) - 60px);justify-content:center">
         <div style="font-size:58px">🌙</div><h2 class="big">لاكسا مافيا</h2>
         <p class="muted">انتهت الغرفة أو أُغلقت. اطلب رابط جديد من الليدر.</p></div>`;
       }
