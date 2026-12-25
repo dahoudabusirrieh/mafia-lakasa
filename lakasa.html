@@ -53,6 +53,9 @@ h2.big{font-size:30px;margin:8px 0} h2.title{font-size:23px;margin:8px 0}
 .switch i:after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:26px;height:26px;background:#fff;border-radius:50%;transition:.2s}
 .switch input:checked + i{background:#34c759}
 .switch input:checked + i:after{transform:translateX(-20px)}
+.switch.small{width:42px;height:26px}
+.switch.small i:after{width:20px;height:20px}
+.switch.small input:checked + i:after{transform:translateX(-16px)}
 .deckgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
 .deckcell{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.065);border-radius:12px;padding:8px;min-height:42px;font-size:14px}
 .player{display:flex;align-items:center;gap:14px;width:100%;min-width:0;text-align:start;background:rgba(255,255,255,.055);border:0;color:#fff;border-radius:18px;padding:9px 14px;cursor:pointer;font-size:16px;overflow-wrap:anywhere}
@@ -201,13 +204,14 @@ const LOGIN_PASS_HASH="bd4f1602ce30c1a74231d546880739160e5381c0a629f2a6a10837079
 const ROLES=["مافيا التسكيت","مافيا الاغتيال","مافيا ثالثة","شيخ الصالحين","بنت الإسعاف","ولد الصالحين","مواطن صالح"];
 const ROLE_ICON={"مافيا التسكيت":"🔇","مافيا الاغتيال":"🎯","مافيا ثالثة":"♠️","شيخ الصالحين":"👑","بنت الإسعاف":"🩺","ولد الصالحين":"⭐","مواطن صالح":"🏠"};
 const isMafia=r=>r==="مافيا الاغتيال"||r==="مافيا التسكيت"||r==="مافيا ثالثة";
-function deck(count,thirdEnabled=false){
-  const special=["مافيا التسكيت","مافيا الاغتيال","شيخ الصالحين","بنت الإسعاف","ولد الصالحين"];
+function deck(count,thirdEnabled=false,boyEnabled=true){
+  const special=["مافيا التسكيت","مافيا الاغتيال","شيخ الصالحين","بنت الإسعاف"];
+  if(boyEnabled)special.push("ولد الصالحين");
   if(thirdEnabled&&count>=12)special.push("مافيا ثالثة");
   return special.concat(Array(Math.max(0,count-special.length)).fill("مواطن صالح"));
 }
-function deal(count,thirdEnabled=false){
-  const d=deck(count,thirdEnabled);
+function deal(count,thirdEnabled=false,boyEnabled=true){
+  const d=deck(count,thirdEnabled,boyEnabled);
   for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]];}
   return d;
 }
@@ -575,7 +579,7 @@ if("speechSynthesis" in window)speechSynthesis.getVoices();
 
 /* ===== State + persistence (SavedGame / League / PlayerNumbers) ===== */
 const S={
-  names:[],roles:[],third:false,stage:"names",index:0,
+  names:[],roles:[],third:false,boy:localStorage.getItem("forestBoy")!=="0",stage:"names",index:0,
   night:new NightState(),ballot:new Ballot([]),
   delivery:{whatsapp:false,sent:[],queued:false,last:null},
   book:{},sound:localStorage.getItem("forestSound")!=="0",
@@ -585,7 +589,7 @@ const S={
 try{S.book=JSON.parse(localStorage.getItem("forestPlayers")||"{}").numbers||{};}catch(_){S.book={};}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $=id=>document.getElementById(id);
-function snapshot(){return{names:S.names,roles:S.roles,third:S.third,stage:S.stage,index:S.index,
+function snapshot(){return{names:S.names,roles:S.roles,third:S.third,boy:S.boy,stage:S.stage,index:S.index,
   night:S.night.toJSON(),ballot:S.ballot,delivery:S.delivery};}
 function save(){
   if(!S.loaded)return;
@@ -761,7 +765,7 @@ function renderLaunch(){
   </div>
   <button class="bordered" id="newBtn">بدء لعبة جديدة</button></div>`;
   $("resumeBtn").onclick=()=>{
-    S.names=g.names;S.roles=g.roles;S.third=g.third;S.index=g.index;
+    S.names=g.names;S.roles=g.roles;S.third=g.third;S.boy=g.boy!==false;S.index=g.index;
     S.night=NightState.from(g.night);
     S.delivery=Object.assign({whatsapp:false,sent:[],queued:false,last:null},g.delivery);
     S.ballot=g.ballot?Ballot.from(g.ballot):new Ballot([]);
@@ -770,7 +774,7 @@ function renderLaunch(){
   };
   $("newBtn").onclick=()=>confirmDlg("متأكد إنك بدك تبدأ لعبة جديدة؟","حذف اللعبة السابقة وبدء لعبة جديدة",()=>{
     localStorage.removeItem("forestGame");
-    S.names=g.names;S.third=g.third&&S.names.length>=12;
+    S.names=g.names;S.third=g.third&&S.names.length>=12;S.boy=g.boy!==false;
     S.pendingGame=null;S.loaded=true;save();render();
   },"رح تنحذف الكروت والأصوات والملاحظات نهائياً. أسماء اللاعبين رح تضل.");
 }
@@ -780,7 +784,7 @@ const rosterValid=()=>S.names.length>=6&&S.names.length<=100&&!cleanNames().incl
   new Set(cleanNames().map(n=>n.toLowerCase())).size===S.names.length;
 function bookNumber(name){return S.book[name.toLowerCase()]||"";}
 function rosterHTML(){
-  const cards=S.names.length>=6?deck(S.names.length,S.third):[];
+  const cards=S.names.length>=6?deck(S.names.length,S.third,S.boy):[];
   const counts={};cards.forEach(r=>counts[r]=(counts[r]||0)+1);
   return `<div class="stack">
   <div class="hero">${moonBossSVG()}<div class="cap">مين معنا الليلة؟</div></div>
@@ -792,8 +796,10 @@ function rosterHTML(){
     <label class="switch"><input type="checkbox" id="thirdTgl" ${S.third?"checked":""}><i></i></label></div>`:""}
   ${S.names.length>=6?`<div><div class="row"><b>توزيع الكروت</b><div class="spacer"></div>
     <span class="gold">👥 ${cards.length}</span></div>
-    <div class="deckgrid" style="margin-top:10px">${ROLES.filter(r=>counts[r]).map(r=>
-      `<div class="deckcell"><span>${ROLE_ICON[r]}</span><span>${r}</span><div class="spacer"></div><b class="gold">${counts[r]}</b></div>`).join("")}</div></div>`
+    <div class="deckgrid" style="margin-top:10px">${ROLES.filter(r=>counts[r]||r==="ولد الصالحين").map(r=>
+      `<div class="deckcell" ${r==="ولد الصالحين"&&!S.boy?'style="opacity:.55"':""}><span>${ROLE_ICON[r]}</span><span>${r}</span><div class="spacer"></div>${r==="ولد الصالحين"
+        ?`<label class="switch small"><input type="checkbox" id="boyTgl" ${S.boy?"checked":""}><i></i></label>`
+        :`<b class="gold">${counts[r]}</b>`}</div>`).join("")}</div></div>`
     :`<p class="muted center">ضيف أسماء اللاعبين — اللعبة من ٦ لاعبين وطالع.</p>`}
   <div class="row"><b>اللاعبون</b><div class="spacer"></div>
     <button class="addbtn" id="addPlayer" ${S.names.length>=100?"disabled":""}>＋ ${S.names.length>=100?"الحد ١٠٠ لاعب":"إضافة لاعب"}</button></div>
@@ -811,12 +817,13 @@ function bindRoster(){
   $("leagueBtn").onclick=standingsModal;
   $("hapticsTgl").onchange=e=>{S.haptics=e.target.checked;localStorage.setItem("forestHaptics",S.haptics?"1":"0");};
   const tt=$("thirdTgl");if(tt)tt.onchange=e=>{S.third=e.target.checked;save();render();};
+  const bt=$("boyTgl");if(bt)bt.onchange=e=>{S.boy=e.target.checked;localStorage.setItem("forestBoy",S.boy?"1":"0");save();render();};
   $("addPlayer").onclick=()=>contactEditor(null);
   document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>contactEditor(+b.dataset.edit));
   $("dealBtn").onclick=()=>{
     if(!rosterValid())return;
     S.names=cleanNames();S.index=0;
-    S.roles=deal(S.names.length,S.third);
+    S.roles=deal(S.names.length,S.third,S.boy);
     S.delivery={whatsapp:false,sent:[],queued:false,last:null};
     S.stage="delivery";save();render();
   };
@@ -895,7 +902,7 @@ function deliveryHTML(){
     top=`<button class="bordered" id="queueAll">تحديد الكل للتوزيع بالتتابع</button>`;
   return `<div class="stack">
   <div class="row"><button class="ghost" id="waBack">رجوع</button><div class="spacer"></div>
-  <b>صور واتساب</b><span class="muted" style="font-size:11px">v14</span><div class="spacer"></div><span>${sent.size} / ${S.names.length}</span></div>
+  <b>صور واتساب</b><span class="muted" style="font-size:11px">v15</span><div class="spacer"></div><span>${sent.size} / ${S.names.length}</span></div>
   <progress value="${sent.size}" max="${S.names.length}"></progress>
   <p class="muted" style="font-size:14px;margin:0">اكبس «ابعت الكرت»، اختار واتساب وبعدين محادثة اللاعب — صورة الكرت بتكون مرفقة جاهزة للإرسال. تأكّد من اسم اللاعب قبل ما تبعت، الصورة فيها دوره السرّي.</p>
   ${top}
@@ -2089,6 +2096,9 @@ function qrHostModal(){
   ${confirmed.length>=12?`<div class="toggle card" style="background:rgba(250,201,117,.09);font-weight:700;width:100%">
     <span>إضافة مافيا ثالثة</span>
     <label class="switch"><input type="checkbox" id="qrThird" ${S.third?"checked":""}><i></i></label></div>`:""}
+  ${!QRH.dealt&&confirmed.length>=6?`<div class="toggle card" style="background:rgba(250,201,117,.09);font-weight:700;width:100%">
+    <span>⭐ ولد الصالحين يلعب</span>
+    <label class="switch"><input type="checkbox" id="qrBoy" ${S.boy?"checked":""}><i></i></label></div>`:""}
   ${QRH.dealt
     ?`<button class="primary" id="qrStart">بدء اللعبة</button>
       <button class="bordered" id="qrNewRoom">غرفة جديدة لجولة جديدة</button>`
@@ -2103,6 +2113,7 @@ function qrHostModal(){
     catch(_){$("qrLink").select();document.execCommand&&document.execCommand("copy");toast("اننسخ الرابط ✓");}
   };
   const qt=$("qrThird");if(qt)qt.onchange=e=>{S.third=e.target.checked;save();};
+  const qb=$("qrBoy");if(qb)qb.onchange=e=>{S.boy=e.target.checked;localStorage.setItem("forestBoy",S.boy?"1":"0");save();};
   const useNames=()=>{
     S.names=confirmed.map(p=>p.name);
     if(S.names.length<12)S.third=false;
@@ -2150,7 +2161,7 @@ function qrHostModal(){
     const doDeal=async()=>{
     dealBtn.disabled=true;
     try{
-      const roles=deal(confirmed.length,S.third&&confirmed.length>=12);
+      const roles=deal(confirmed.length,S.third&&confirmed.length>=12,S.boy);
       await qrFetch("/deal",{method:"POST",headers:{"Content-Type":"application/json"},
         body:JSON.stringify({code:QRH.code,hostToken:QRH.hostToken,
           assignments:confirmed.map((p,i)=>({playerId:p.id,role:roles[i]}))})});
