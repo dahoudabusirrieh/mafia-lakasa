@@ -149,6 +149,15 @@ input[type=text],input[type=tel],input[type=password],textarea{font-size:17px}
   .deckgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 }
 .fcell,.deckcell{content-visibility:auto;contain-intrinsic-size:auto 120px}
+/* WhatsApp rows: uniform send buttons, balanced RTL */
+.warow{align-items:center;gap:10px}
+.wainfo{flex:1;min-width:0}
+.wainfo b{font-size:16px;overflow-wrap:anywhere}
+.waactions{width:150px;flex:none;display:flex;flex-direction:column;align-items:stretch;gap:2px}
+.wasend{width:100%;height:44px;min-height:44px;padding:0 12px;font-size:15px;font-weight:700;line-height:1;white-space:nowrap}
+.wachat{width:100%;min-height:30px;padding:5px 4px;font-size:13px;text-align:center}
+.wachat-slot{min-height:30px}
+@media (max-width:380px){.waactions{width:134px}.wasend{font-size:14px}}
 </style>
 </head>
 <body>
@@ -898,18 +907,17 @@ function deliveryHTML(){
     top=`<button class="bordered" id="queueAll">تحديد الكل للتوزيع بالتتابع</button>`;
   return `<div class="stack">
   <div class="row"><button class="ghost" id="waBack">رجوع</button><div class="spacer"></div>
-  <b>صور واتساب</b><span class="muted" style="font-size:11px">v9</span><div class="spacer"></div><span>${sent.size} / ${S.names.length}</span></div>
+  <b>صور واتساب</b><span class="muted" style="font-size:11px">v10</span><div class="spacer"></div><span>${sent.size} / ${S.names.length}</span></div>
   <progress value="${sent.size}" max="${S.names.length}"></progress>
   <p class="muted" style="font-size:14px;margin:0">اكبس «ابعت الكرت»، اختار واتساب وبعدين محادثة اللاعب — صورة الكرت بتكون مرفقة جاهزة للإرسال. تأكّد من اسم اللاعب قبل ما تبعت، الصورة فيها دوره السرّي.</p>
   ${top}
   <div class="stack" style="gap:9px">${S.names.map((n,i)=>`
-    <div class="card row" style="border-radius:16px">
-      <div><b>${esc(n)}</b><br>
+    <div class="card row warow" style="border-radius:16px">
+      <div class="wainfo"><b>${esc(n)}</b><br>
       <button class="ghost" data-num="${i}" dir="ltr" style="padding:2px 0;font-size:13px">✏️ ${esc(bookNumber(n)||"إضافة رقم")}</button></div>
-      <div class="spacer"></div>
-      <div class="stack" style="gap:4px;align-items:stretch">
-      <button class="primary" data-share="${i}" style="width:auto;min-height:42px;padding:6px 14px" aria-label="ابعت كرت ${esc(n)}">🖼️ ابعت الكرت</button>
-      ${bookNumber(n)?`<button class="ghost" data-chat="${i}" style="padding:2px 4px;font-size:13px" aria-label="افتح محادثة رقم ${esc(n)}">💬 افتح محادثة الرقم</button>`:""}
+      <div class="waactions">
+      <button class="primary wasend" data-share="${i}" aria-label="ابعت كرت ${esc(n)}">🖼️ ابعت الكرت</button>
+      ${bookNumber(n)?`<button class="ghost wachat" data-chat="${i}" aria-label="افتح محادثة رقم ${esc(n)}">💬 افتح محادثة الرقم</button>`:`<span class="wachat-slot"></span>`}
       </div>
       <button class="iconbtn" data-sent="${i}" aria-label="تأكيد إرسال صورة ${esc(n)}">${sent.has(i)?"✅":"⚪"}</button>
     </div>`).join("")}</div>
@@ -1096,7 +1104,7 @@ function renderShareCard(player,role){
       let size=85;x.font=`800 ${size*u}px -apple-system,system-ui,sans-serif`;
       while(x.measureText(player).width>920*u&&size>30){size-=5;x.font=`800 ${size*u}px -apple-system,system-ui,sans-serif`;}
       x.fillText(player,W/2,265*u);
-      const finish=()=>{
+      const finish=()=>{try{
         x.fillStyle=GOLD;x.font=`800 ${88*u}px -apple-system,system-ui,sans-serif`;
         x.fillText(role,W/2,1120*u);
         x.strokeStyle="rgba(250,201,117,.7)";x.lineWidth=2.5*u;
@@ -1117,7 +1125,7 @@ function renderShareCard(player,role){
           },"image/png");
           else reject(e);
         }
-      };
+      }catch(e){reject(e);}};
       const img=new Image();
       let done=false;
       const once=fn=>()=>{if(!done){done=true;fn();}};
@@ -1127,7 +1135,32 @@ function renderShareCard(player,role){
       img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(portraitSVG(role,"share"));
     }catch(e){reject(e);}
   });
-  return attempt(1080,1440).catch(()=>attempt(720,960));
+  return attempt(1080,1440).catch(()=>attempt(720,960)).catch(()=>plainShareCard(player,role));
+}
+/* Last resort: plain styled card, text only — no portrait/SVG/gradient,
+   so it succeeds even where the fancy render fails. */
+function plainShareCard(player,role){
+  return new Promise((resolve,reject)=>{
+    try{
+      const W=540,H=720,c=document.createElement("canvas");c.width=W;c.height=H;
+      const x=c.getContext("2d");if(!x)throw new Error("no 2d context");
+      x.fillStyle="#0d2b2a";x.fillRect(0,0,W,H);
+      x.strokeStyle="#fac975";x.lineWidth=3;x.strokeRect(18,18,W-36,H-36);
+      x.textAlign="center";x.direction="rtl";
+      x.fillStyle="#fac975";x.font="bold 34px sans-serif";
+      x.fillText("لاكسا مافيا",W/2,90);
+      x.fillStyle="#ffffff";x.font="800 44px sans-serif";
+      x.fillText(player,W/2,300);
+      x.fillStyle="#fac975";x.font="800 48px sans-serif";
+      x.fillText(role,W/2,420);
+      x.fillStyle="#ffffff";x.font="500 24px sans-serif";
+      x.fillText("كرتك سرّي، خلّيه بينك وبين حالك",W/2,560);
+      let url=null;
+      try{url=c.toDataURL("image/png");}catch(_){}
+      if(!url||url.length<100){try{url=c.toDataURL("image/jpeg",0.9);}catch(_){}}
+      if(url&&url.length>100)resolve(url);else reject(new Error("plain card failed"));
+    }catch(e){reject(e);}
+  });
 }
 /* ===== Secret card (pass-and-hold) ===== */
 let holdTimer=null,revealTimer=null,holding=false,revealed=false;
