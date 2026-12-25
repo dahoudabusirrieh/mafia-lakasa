@@ -765,13 +765,13 @@ function rosterHTML(){
     <div class="deckgrid" style="margin-top:10px">${ROLES.filter(r=>counts[r]).map(r=>
       `<div class="deckcell"><span>${ROLE_ICON[r]}</span><span>${r}</span><div class="spacer"></div><b class="gold">${counts[r]}</b></div>`).join("")}</div></div>`
     :`<p class="muted center">ضيف أسماء اللاعبين — اللعبة من ٦ لاعبين وطالع.</p>`}
-  <div class="row"><b>اللاعبون وواتساب</b><div class="spacer"></div>
+  <div class="row"><b>اللاعبون</b><div class="spacer"></div>
     <button class="addbtn" id="addPlayer" ${S.names.length>=100?"disabled":""}>＋ ${S.names.length>=100?"الحد ١٠٠ لاعب":"إضافة لاعب"}</button></div>
-  <p class="muted" style="font-size:13px;margin:0">اضغط على الاسم لتعديله أو تغيير رقم واتساب. الأرقام محفوظة على هذا الجهاز فقط.</p>
+  <p class="muted" style="font-size:13px;margin:0">اضغط على الاسم لتعديله.</p>
   <div class="stack" style="gap:10px">${S.names.map((n,i)=>`
     <button class="player" data-edit="${i}">
       <span class="num">${String(i+1).padStart(2,"0")}</span>
-      <span><b>${esc(n)}</b><br><span class="sub">${bookNumber(n)?"واتساب · •••• "+esc(bookNumber(n).slice(-4)):"إضافة رقم واتساب"}</span></span>
+      <span><b>${esc(n)}</b></span>
       <span class="spacer"></span><span class="gold">✏️</span></button>`).join("")}</div>
   <p class="muted" style="font-size:13px">من ١٢ لاعب وطالع بتقدر تضيف مافيا ثالثة بدل مواطن. باقي الإضافات مواطنين.</p>
   <div class="sticky"><button class="primary" id="dealBtn" ${rosterValid()?"":"disabled"}>اخلط ووزّع الكروت</button></div>
@@ -781,8 +781,8 @@ function bindRoster(){
   $("leagueBtn").onclick=standingsModal;
   $("hapticsTgl").onchange=e=>{S.haptics=e.target.checked;localStorage.setItem("forestHaptics",S.haptics?"1":"0");};
   const tt=$("thirdTgl");if(tt)tt.onchange=e=>{S.third=e.target.checked;save();render();};
-  $("addPlayer").onclick=()=>contactEditor(null,false);
-  document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>contactEditor(+b.dataset.edit,false));
+  $("addPlayer").onclick=()=>contactEditor(null);
+  document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>contactEditor(+b.dataset.edit));
   $("dealBtn").onclick=()=>{
     if(!rosterValid())return;
     S.names=cleanNames();S.index=0;
@@ -791,66 +791,42 @@ function bindRoster(){
     S.stage="delivery";save();render();
   };
 }
-/* ===== Contact editor (PlayerContactEditor + PlayerNumbers) ===== */
-function contactEditor(index,phoneOnly){
+/* ===== Player editor (name only) ===== */
+function contactEditor(index){
   let name=index!=null?S.names[index]:"";
-  let phone=index!=null?bookNumber(S.names[index]):"";
-  const original=index!=null?S.names[index]:null;
   const draw=()=>{
     openModal(`<div class="row"><button class="ghost" id="ceCancel">إلغاء</button>
-    <div class="spacer"></div><b>${phoneOnly?"رقم واتساب":index==null?"إضافة لاعب":"تعديل اللاعب"}</b>
+    <div class="spacer"></div><b>${index==null?"إضافة لاعب":"تعديل اللاعب"}</b>
     <div class="spacer"></div>
     <button class="ghost" id="ceSave" style="color:var(--gold);font-weight:700">حفظ</button></div>
     <label class="fl">اللاعب</label>
-    ${phoneOnly?`<b>${esc(name)}</b>`:`<input type="text" id="ceName" name="lakasa-player" value="${esc(name)}" placeholder="اسم اللاعب" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="next">`}
-    <label class="fl">واتساب · اختياري</label>
-    <input type="tel" id="cePhone" name="lakasa-phone" dir="ltr" value="${esc(phone)}" placeholder="+972 5X XXX XXXX" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="done">
-    <div class="row" id="ceNormRow" style="margin-top:10px" hidden><span>رقم واتساب</span><div class="spacer"></div><span dir="ltr" id="ceNorm"></span></div>
-    <button class="danger" id="ceClearPhone" hidden>مسح الرقم</button>
-    <p class="muted" style="font-size:13px">اكتب الرقم مع مفتاح الدولة. الرقم المحلي من ١٠ خانات اللي ببدأ بـ 05 بنضيف له ‎+972. لغيره اكتب المفتاح مثل ‎+970. تغيير الاسم بيمسح الرقم القديم.</p>
+    <input type="text" id="ceName" name="lakasa-player" value="${esc(name)}" placeholder="اسم اللاعب" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done">
     <p class="warn" id="ceWarn" hidden></p>
-    ${!phoneOnly&&index!=null?`<button class="bordered" id="ceReplace">استبدال بلاعب جديد</button>
-    ${S.names.length>6?`<button class="danger" id="ceDelete" style="width:100%">إزالة اللاعب ورقمه</button>`:""}`:""}`);
-    /* Typing must never rebuild the sheet: rebuilding innerHTML on every
-       keystroke dropped the focus/composition and ate letters on iOS.
-       update() only touches the warning / save-button / norm row. */
+    ${index!=null?`<button class="bordered" id="ceReplace">استبدال بلاعب جديد</button>
+    ${S.names.length>6?`<button class="danger" id="ceDelete" style="width:100%">إزالة اللاعب</button>`:""}`:""}`);
+    /* Typing must never rebuild the sheet (iOS dropped letters). */
     const update=()=>{
-      const clean=name.trim(),norm=normalizedPhone(phone);
-      let warning=null;
+      const clean=name.trim();let warning=null;
       if(clean.length>128)warning="الاسم طويل، اختصره لو سمحت.";
       else if(S.names.some((n,i)=>i!==index&&n.toLowerCase()===clean.toLowerCase()))warning="الاسم موجود. اختار لقب مختلف.";
-      else if(norm===null)warning="تأكد من الرقم ومفتاح الدولة.";
-      else if(norm&&Object.entries(S.book).some(([k,v])=>k!==(original||"").toLowerCase()&&v===norm))
-        warning="الرقم مرتبط بلاعب ثاني. عدّله عنده أولاً.";
       const dis=!clean||!!warning;
       if($("ceSave").disabled!==dis){$("ceSave").disabled=dis;$("ceSave").style.opacity=dis?".4":"1";}
       const w=$("ceWarn");if(w.textContent!==(warning||"")){w.hidden=!warning;w.textContent=warning||"";}
-      $("ceNormRow").hidden=!norm;if(norm)$("ceNorm").textContent=norm;
-      $("ceClearPhone").hidden=!phone;
     };
     $("ceCancel").onclick=closeModal;
-    const nameEl=$("ceName"),phoneEl=$("cePhone");
-    if(nameEl){
-      nameEl.oninput=e=>{const before=name;name=e.target.value;
-        if(original&&before===original&&name!==original){phone="";phoneEl.value="";}
-        update();};
-      nameEl.addEventListener("keydown",e=>{
-        if(e.key==="Enter"){e.preventDefault();phoneEl.focus();}});
-    }
-    phoneEl.oninput=e=>{phone=e.target.value;update();};
-    phoneEl.addEventListener("keydown",e=>{
+    const nameEl=$("ceName");
+    nameEl.oninput=e=>{name=e.target.value;update();};
+    nameEl.addEventListener("keydown",e=>{
       if(e.key==="Enter"){e.preventDefault();
-        if(!$("ceSave").disabled)commit(name.trim(),phone);}});
-    $("ceClearPhone").onclick=()=>{phone="";phoneEl.value="";update();phoneEl.focus();};
-    const rp=$("ceReplace");if(rp)rp.onclick=()=>{name="";phone="";
-      if(nameEl)nameEl.value="";phoneEl.value="";update();if(nameEl)nameEl.focus();};
+        if(!$("ceSave").disabled)commit(name.trim());}});
+    const rp=$("ceReplace");if(rp)rp.onclick=()=>{name="";nameEl.value="";update();nameEl.focus();};
     const del=$("ceDelete");
-    if(del)del.onclick=()=>{confirmDlg("إزالة اللاعب ورقمه من القعدة؟","إزالة",()=>commit(null,""));
-      $("cfCancel").onclick=()=>{draw();const f=$("ceName")||$("cePhone");if(f)f.focus();};};
-    $("ceSave").onclick=()=>commit(name.trim(),phone);
+    if(del)del.onclick=()=>{confirmDlg("إزالة اللاعب من القعدة؟","إزالة",()=>commit(null));
+      $("cfCancel").onclick=()=>{draw();$("ceName").focus();};};
+    $("ceSave").onclick=()=>commit(name.trim());
     update();
   };
-  const commit=(newName,newPhone)=>{
+  const commit=(newName)=>{
     let list=[...S.names];
     if(index!=null){
       if(newName)list[index]=newName;
@@ -858,26 +834,11 @@ function contactEditor(index,phoneOnly){
       else return;
     }else if(newName&&list.length<100)list.push(newName);
     if(S.stage!=="names"&&JSON.stringify(list)!==JSON.stringify(S.names))return;
-    const active=new Set(list.map(n=>n.toLowerCase()));
-    const next={};for(const[k,v]of Object.entries(S.book))if(active.has(k))next[k]=v;
-    if(original)delete next[original.toLowerCase()];
-    const n=normalizedPhone(newPhone);
-    if(n===null){toast("تعذّر الحفظ. حاول مرة ثانية.");return;}
-    if(n){
-      if(!active.has((newName||"").toLowerCase())||Object.values(next).includes(n)){
-        toast("تعذّر الحفظ. حاول مرة ثانية.");return;}
-      next[newName.toLowerCase()]=n;
-    }
-    if(S.stage==="delivery"&&index!=null&&original&&(next[original.toLowerCase()]||"")!==bookNumber(original)){
-      S.delivery.sent=S.delivery.sent.filter(x=>x!==index);
-      if(S.delivery.last===index)S.delivery.last=null;
-    }
-    S.book=next;saveBook();
     if(JSON.stringify(S.names)!==JSON.stringify(list)){S.names=list;if(S.names.length<12)S.third=false;}
     closeModal();save();render();
   };
   draw();
-  const first=$("ceName")||$("cePhone");if(first)first.focus();
+  $("ceName").focus();
 }
 
 /* ===== Delivery (DealPicker: WhatsApp images / on-phone; online room omitted — see report) ===== */
@@ -904,7 +865,7 @@ function deliveryHTML(){
     top=`<button class="bordered" id="queueAll">تحديد الكل للتوزيع بالتتابع</button>`;
   return `<div class="stack">
   <div class="row"><button class="ghost" id="waBack">رجوع</button><div class="spacer"></div>
-  <b>صور واتساب</b><span class="muted" style="font-size:11px">v12</span><div class="spacer"></div><span>${sent.size} / ${S.names.length}</span></div>
+  <b>صور واتساب</b><span class="muted" style="font-size:11px">v13</span><div class="spacer"></div><span>${sent.size} / ${S.names.length}</span></div>
   <progress value="${sent.size}" max="${S.names.length}"></progress>
   <p class="muted" style="font-size:14px;margin:0">اكبس «ابعت الكرت»، اختار واتساب وبعدين محادثة اللاعب — صورة الكرت بتكون مرفقة جاهزة للإرسال. تأكّد من اسم اللاعب قبل ما تبعت، الصورة فيها دوره السرّي.</p>
   ${top}
