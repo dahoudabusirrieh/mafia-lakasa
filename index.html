@@ -649,7 +649,6 @@ function rosterHTML(){
   return `<div class="stack">
   <div class="hero">${moonBossSVG()}<div class="cap">مين معنا الليلة؟</div></div>
   <button class="bordered" id="leagueBtn" style="background:rgba(250,201,117,.10);border:0">🏆 دوري الشباب</button>
-  <button class="primary" id="qrBtn">📷 توزيع الكروت بالـ QR</button>
   <div class="toggle"><span>اهتزازات اللعبة</span>
     <label class="switch"><input type="checkbox" id="hapticsTgl" ${S.haptics?"checked":""}><i></i></label></div>
   ${S.names.length>=12?`<div class="toggle card" style="background:rgba(250,201,117,.09);font-weight:700">
@@ -674,7 +673,6 @@ function rosterHTML(){
 }
 function bindRoster(){
   $("leagueBtn").onclick=standingsModal;
-  $("qrBtn").onclick=qrHostModal;
   $("hapticsTgl").onchange=e=>{S.haptics=e.target.checked;localStorage.setItem("forestHaptics",S.haptics?"1":"0");};
   const tt=$("thirdTgl");if(tt)tt.onchange=e=>{S.third=e.target.checked;save();render();};
   $("addPlayer").onclick=()=>contactEditor(null,false);
@@ -768,7 +766,8 @@ function deliveryHTML(){
     <p class="muted">الخلطة جاهزة، وكل لاعب إله صورة خاصة باسمه.</p>
     <button class="primary" id="waMode">🖼️ صور واتساب</button>
     <button class="bordered" id="localMode">👆 عرض الكروت على هالتلفون</button>
-    <button class="bordered" id="qrMode">📷 توزيع بالـ QR على تلفوناتهم</button></div>`;
+    <button class="bordered" id="qrMode">📷 توزيع بالـ QR على تلفوناتهم</button>
+    <button class="bordered" id="dealBack">رجوع</button></div>`;
   }
   const sent=new Set(d.sent);
   let top="";
@@ -802,6 +801,7 @@ function bindDelivery(){
   if(!d.whatsapp){
     $("waMode").onclick=()=>{d.whatsapp=true;save();render();};
     $("qrMode").onclick=qrHostModal;
+    $("dealBack").onclick=()=>{S.stage="names";save();render();};
     $("localMode").onclick=()=>{
       const go=()=>{S.delivery={whatsapp:false,sent:[],queued:false,last:null};S.index=0;S.stage="card";save();render();};
       if(d.sent.length)confirmDlg("عرض نفس الكروت لكل اللاعبين من البداية؟","نعم، بنفس الخلطة",go);
@@ -1657,10 +1657,10 @@ function qrHostModal(){
     openModal(`<div class="stack center">
     <h2 class="title">📷 توزيع الكروت بالـ QR</h2>
     <p class="muted">اعمل غرفة، وكل لاعب بيمسح الكود أو بيفتح الرابط،
-    بيسجّل اسمه من تلفونه، وبيطلع عندك هون. بس تخلص، اكبس توزيع
-    وكل واحد بيوصله كرته السرّي على تلفونه.</p>
+    بيسجّل اسمه من تلفونه، وبيطلعله رقم من خانتين بيقلك ياه وبتأكّده عندك
+    عشان ما يصير غش. بس تخلص، اكبس توزيع وكل مؤكَّد بيوصله كرته السرّي.</p>
     <button class="primary" id="qrCreate">إنشاء غرفة</button>
-    <button class="bordered" id="qrCancel">إلغاء</button></div>`);
+    <button class="bordered" id="qrCancel">رجوع</button></div>`);
     $("qrCancel").onclick=closeModal;
     $("qrCreate").onclick=async()=>{
       $("qrCreate").disabled=true;
@@ -1675,33 +1675,38 @@ function qrHostModal(){
   }
   const url=qrJoinUrl(QRH.code);
   const players=QRH.players||[];
-  const received=players.filter(p=>p.received).length;
+  const confirmed=players.filter(p=>p.confirmed);
+  const unconfirmed=players.filter(p=>!p.confirmed);
+  const received=confirmed.filter(p=>p.received).length;
   openModal(`<div class="stack center">
   <h2 class="title">📷 غرفة ${esc(QRH.code)}</h2>
   <div>${qrSVG(url,230)}</div>
   <div class="row" style="width:100%">
     <input type="text" readonly dir="ltr" value="${esc(url)}" id="qrLink" style="font-size:13px">
     <button class="addbtn" id="qrCopy" style="flex:none">نسخ الرابط</button></div>
-  <p class="muted" style="margin:0">اللاعبون بيمسحوا الكود أو بيفتحوا الرابط وبيسجّلوا اسمهم.</p>
+  <p class="muted" style="margin:0">اللاعبون بيمسحوا الكود وبيسجّلوا اسمهم، وكل واحد بيطلعله رقم من خانتين. اسأله عن رقمه واكبس «تأكيد» جنب اسمه واكتب الرقم اللي بيقلك ياه.</p>
   <div class="row" style="width:100%"><b>المنضمّون</b><div class="spacer"></div>
-    <span class="gold">👥 ${players.length}${QRH.dealt?` · استلموا ${received}/${players.length}`:""}</span></div>
+    <span class="gold">👥 ${players.length} · مؤكَّدين ${confirmed.length}${QRH.dealt?` · استلموا ${received}/${confirmed.length}`:""}</span></div>
   <div class="stack" style="gap:8px;width:100%;text-align:start">
     ${players.length?players.map((p,i)=>`<div class="player" style="cursor:default">
       <span class="num">${String(i+1).padStart(2,"0")}</span><b>${esc(p.name)}</b>
-      <span class="spacer"></span><span>${QRH.dealt?(p.received?"✅ استلم كرته":"⏳ لسا ما شاف كرته"):""}</span></div>`).join("")
+      <span class="spacer"></span><span>${QRH.dealt
+        ?(p.confirmed?(p.received?"✅ استلم كرته":"⏳ لسا ما شاف كرته"):"🚫 ما تأكّد — ما وصله كرت")
+        :(p.confirmed?"مؤكَّد ✓":"بانتظار التأكيد")}</span>
+      ${!QRH.dealt&&!p.confirmed?`<button class="addbtn" data-confirm="${esc(p.id)}" style="flex:none">تأكيد</button>`:""}</div>`).join("")
       :`<p class="muted center">لسا ما حدا انضم…</p>`}
   </div>
-  ${players.length>=12?`<div class="toggle card" style="background:rgba(250,201,117,.09);font-weight:700;width:100%">
+  ${confirmed.length>=12?`<div class="toggle card" style="background:rgba(250,201,117,.09);font-weight:700;width:100%">
     <span>إضافة مافيا ثالثة</span>
     <label class="switch"><input type="checkbox" id="qrThird" ${S.third?"checked":""}><i></i></label></div>`:""}
   ${QRH.dealt
     ?`<button class="primary" id="qrStart">بدء اللعبة</button>
       <button class="bordered" id="qrNewRoom">غرفة جديدة لجولة جديدة</button>`
-    :`<button class="primary" id="qrDeal" ${players.length>=6?"":"disabled"}>
-        ${players.length>=6?"🎴 وزّع الكروت":"بدنا ٦ لاعبين على الأقل للتوزيع"}</button>`}
-  <button class="bordered" id="qrUseNames" ${players.length?"":"disabled"}>اعتماد الأسماء في القائمة</button>
+    :`<button class="primary" id="qrDeal" ${confirmed.length>=6?"":"disabled"}>
+        ${confirmed.length>=6?"🎴 وزّع الكروت للمؤكَّدين ("+confirmed.length+")":"بدنا ٦ مؤكَّدين على الأقل للتوزيع"}</button>`}
+  <button class="bordered" id="qrUseNames" ${confirmed.length?"":"disabled"}>اعتماد أسماء المؤكَّدين في القائمة</button>
   <button class="ghost" id="qrCloseRoom">إغلاق الغرفة</button>
-  <button class="bordered" id="qrHide">إخفاء (الغرفة بتضل شغالة)</button>
+  <button class="bordered" id="qrHide">رجوع (الغرفة بتضل شغالة)</button>
   </div>`,true);
   $("qrCopy").onclick=async()=>{
     try{await navigator.clipboard.writeText(url);toast("اننسخ الرابط ✓");}
@@ -1709,20 +1714,56 @@ function qrHostModal(){
   };
   const qt=$("qrThird");if(qt)qt.onchange=e=>{S.third=e.target.checked;save();};
   const useNames=()=>{
-    S.names=players.map(p=>p.name);
+    S.names=confirmed.map(p=>p.name);
     if(S.names.length<12)S.third=false;
     save();
   };
   $("qrUseNames").onclick=()=>{useNames();stopQrPoll();closeModal();render();
     toast("انضافت أسماء الغرفة للقائمة ✓");};
+  document.querySelectorAll("[data-confirm]").forEach(b=>b.onclick=()=>{
+    const pl=players.find(x=>x.id===b.dataset.confirm);if(!pl)return;
+    stopQrPoll();
+    openModal(`<div class="stack center">
+    <h2 class="title">تأكيد ${esc(pl.name)}</h2>
+    <p class="muted">اسأله: شو الرقم اللي طالع على تلفونك؟ واكتب الرقمين هون.</p>
+    <input type="text" id="confirmDigits" inputmode="numeric" autocomplete="off"
+      maxlength="2" dir="ltr" placeholder="••"
+      style="text-align:center;font-size:34px;font-weight:800;letter-spacing:8px">
+    <p class="warn" id="confirmErr" style="margin:0" hidden></p>
+    <button class="primary" id="confirmGo">تأكيد</button>
+    <button class="bordered" id="confirmBack">رجوع</button></div>`);
+    $("confirmDigits").focus();
+    $("confirmBack").onclick=qrHostModal;
+    const go=async()=>{
+      const digits=$("confirmDigits").value
+        .replace(/[٠-٩]/g,c=>"٠١٢٣٤٥٦٧٨٩".indexOf(c)).trim();
+      const err=$("confirmErr");
+      if(!/^\d{2}$/.test(digits)){err.textContent="اكتب الرقمين اللي قالك ياهم.";err.hidden=false;return;}
+      $("confirmGo").disabled=true;
+      try{
+        await qrFetch("/confirm",{method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({code:QRH.code,hostToken:QRH.hostToken,playerId:pl.id,digits})});
+        pl.confirmed=true;saveQrHost();toast("تأكّد "+pl.name+" ✓");qrHostModal();
+      }catch(e){
+        $("confirmGo").disabled=false;
+        err.textContent=e.message==="wrong digits"
+          ?"الرقم غلط — ما تأكّد. تأكد إنه الرقم الطالع على تلفونه هو."
+          :"تعذّر التأكيد. تأكد من الإنترنت وحاول مرة ثانية.";
+        err.hidden=false;
+      }
+    };
+    $("confirmGo").onclick=go;
+    $("confirmDigits").addEventListener("keydown",e=>{if(e.key==="Enter")go();});
+  });
   const dealBtn=$("qrDeal");
-  if(dealBtn)dealBtn.onclick=async()=>{
+  if(dealBtn)dealBtn.onclick=()=>{
+    const doDeal=async()=>{
     dealBtn.disabled=true;
     try{
-      const roles=deal(players.length,S.third);
+      const roles=deal(confirmed.length,S.third&&confirmed.length>=12);
       await qrFetch("/deal",{method:"POST",headers:{"Content-Type":"application/json"},
         body:JSON.stringify({code:QRH.code,hostToken:QRH.hostToken,
-          assignments:players.map((p,i)=>({playerId:p.id,role:roles[i]}))})});
+          assignments:confirmed.map((p,i)=>({playerId:p.id,role:roles[i]}))})});
       useNames();S.roles=roles;S.index=0;
       S.night=new NightState();S.ballot=new Ballot([]);
       S.delivery={whatsapp:false,sent:[],queued:false,last:null};
@@ -1730,6 +1771,13 @@ function qrHostModal(){
       QRH.dealt=true;saveQrHost();save();cue("Storm");
       qrHostModal();
     }catch(_){toast("تعذّر التوزيع. حاول مرة ثانية.");qrHostModal();}
+    };
+    if(unconfirmed.length)
+      confirmDlg("في "+unconfirmed.length+" ما تأكّدوا: "+
+        unconfirmed.map(p=>p.name).join("، ")+
+        ". إذا وزّعت هلق، الكروت بتروح للمؤكَّدين بس ("+confirmed.length+").",
+        "وزّع للمؤكَّدين فقط",doDeal);
+    else doDeal();
   };
   const startBtn=$("qrStart");
   if(startBtn)startBtn.onclick=()=>{stopQrPoll();closeModal();render();};
@@ -1789,7 +1837,7 @@ function renderJoin(code){
       try{
         const d=await qrFetch("/join",{method:"POST",headers:{"Content-Type":"application/json"},
           body:JSON.stringify({code,name})});
-        localStorage.setItem(key,JSON.stringify({name:d.name,playerToken:d.playerToken}));
+        localStorage.setItem(key,JSON.stringify({name:d.name,playerToken:d.playerToken,digits:d.digits||null}));
         renderJoin(code);
       }catch(e){
         $("joinBtn").disabled=false;
@@ -1806,13 +1854,31 @@ function renderJoin(code){
   }
   const draw=(state)=>{
     if(state.status!=="dealt"){
+      const digits=state.digits||me.digits;
       $("app").innerHTML=`<div class="stack center" style="min-height:86dvh;justify-content:center">
       <div style="font-size:58px">🌙</div>
       <h2 class="big" style="margin-bottom:0">لاكسا مافيا</h2>
       <div class="eng" dir="ltr">Lakasa Mafia</div>
       <p style="font-size:18px">أهلًا <b class="gold">${esc(me.name)}</b> ✓</p>
-      <p class="muted">انضمّيت للغرفة ${esc(code)}.<br>استنى الليدر يوزّع الكروت، وكرتك بيطلع هون لحاله.</p>
-      <div style="font-size:34px">⏳</div></div>`;
+      ${state.confirmed
+        ?`<p style="font-size:20px;font-weight:800;color:var(--gold)">تم تأكيدك ✓ بانتظار التوزيع</p>
+          <p class="muted">استنى الليدر يوزّع الكروت، وكرتك بيطلع هون لحاله.</p>
+          <div style="font-size:34px">⏳</div>`
+        :`<div class="card stack center" style="gap:6px">
+            <div class="muted">رقمك:</div>
+            <div dir="ltr" style="font-size:64px;font-weight:900;color:var(--gold);letter-spacing:10px">${esc(digits||"••")}</div>
+            <div style="font-size:17px;font-weight:700">قول الرقم للمضيف عشان يأكّدك</div>
+          </div>
+          <p class="muted">ما بيوصلك كرت قبل ما المضيف يأكّد رقمك.</p>`}
+      </div>`;
+      return;
+    }
+    if(!state.role){
+      $("app").innerHTML=`<div class="stack center" style="min-height:86dvh;justify-content:center">
+      <div style="font-size:58px">🌙</div>
+      <h2 class="big" style="margin-bottom:0">لاكسا مافيا</h2>
+      <div class="eng" dir="ltr">Lakasa Mafia</div>
+      <p class="muted">الكروت توزّعت قبل ما تتأكّد، فما وصلك كرت.<br>احكي مع المضيف.</p></div>`;
       return;
     }
     $("app").innerHTML=`<div class="stack center" style="min-height:86dvh;justify-content:center">
@@ -1840,13 +1906,15 @@ function renderJoin(code){
     btn.addEventListener("pointerleave",end);
     btn.addEventListener("contextmenu",e=>e.preventDefault());
   };
-  draw({status:"waiting"});
-  let lastSig="waiting";
+  draw({status:"waiting",confirmed:false,digits:me.digits||null});
+  let lastSig="waiting:false:"+(me.digits||"");
   const poll=async()=>{
     try{
       const d=await qrFetch("/card?code="+encodeURIComponent(code)+
         "&playerToken="+encodeURIComponent(me.playerToken));
-      const sig=d.status+":"+(d.role||"");
+      if(d.digits&&d.digits!==me.digits){me.digits=d.digits;
+        try{localStorage.setItem(key,JSON.stringify(me));}catch(_){}}
+      const sig=d.status+":"+(d.role||"")+":"+!!d.confirmed+":"+(d.digits||me.digits||"");
       if(sig!==lastSig&&!joinRevealed){lastSig=sig;draw(d);}
     }catch(e){
       if(String(e.message).includes("not found")||String(e.message).includes("unauthorized")){
