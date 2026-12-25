@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b0e14">
+<title>عملية البنك — كرتك السري</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+    background: radial-gradient(120% 90% at 50% 0%, #1c2436 0%, #0b0e14 60%);
+    color: #f3ead2; min-height: 100dvh;
+    display: flex; flex-direction: column; align-items: center;
+    padding: calc(20px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom));
+    user-select: none; -webkit-user-select: none;
+  }
+  .vault { font-size: 52px; line-height: 1; filter: drop-shadow(0 6px 18px rgba(212,175,55,.35)); }
+  h1 { margin: 8px 0 2px; font-size: 30px; font-weight: 900; color: #e8c766; letter-spacing: .5px; }
+  .sub { color: #aab3c5; font-size: 15px; margin: 0 0 22px; }
+  .card {
+    width: 100%; max-width: 430px; background: rgba(255,255,255,.045);
+    border: 1px solid rgba(232,199,102,.28); border-radius: 22px;
+    padding: 24px 20px; box-shadow: 0 18px 44px rgba(0,0,0,.45);
+  }
+  .hidden { display: none !important; }
+  label { display: block; font-size: 16px; font-weight: 700; margin-bottom: 10px; }
+  input {
+    width: 100%; font-size: 22px; font-weight: 700; text-align: center;
+    padding: 15px 12px; border-radius: 14px; border: 2px solid rgba(232,199,102,.4);
+    background: #0e1320; color: #fff; outline: none; user-select: text; -webkit-user-select: text;
+  }
+  input:focus { border-color: #e8c766; }
+  button {
+    width: 100%; border: 0; border-radius: 16px; cursor: pointer;
+    font-family: inherit; font-weight: 900;
+  }
+  .primary {
+    margin-top: 16px; padding: 17px; font-size: 21px; color: #1a1405;
+    background: linear-gradient(180deg, #f4d97e, #d4af37);
+    box-shadow: 0 10px 24px rgba(212,175,55,.3);
+  }
+  .primary:disabled { opacity: .55; }
+  .err { color: #ff8f8f; font-size: 16px; font-weight: 700; text-align: center; min-height: 24px; margin: 12px 0 0; }
+  .hello { text-align: center; font-size: 20px; font-weight: 800; margin: 0 0 6px; }
+  .say { text-align: center; color: #c9d2e4; font-size: 17px; margin: 0; line-height: 1.7; }
+  .digits {
+    direction: ltr; text-align: center; font-size: 118px; font-weight: 900;
+    letter-spacing: 14px; margin: 14px 0 6px; color: #f4d97e;
+    text-shadow: 0 10px 34px rgba(212,175,55,.4); line-height: 1.05;
+  }
+  .status { text-align: center; font-size: 18px; font-weight: 800; margin: 14px 0 0; }
+  .waiting { color: #aab3c5; }
+  .ok { color: #7ee2a0; }
+  .spin {
+    width: 34px; height: 34px; margin: 18px auto 0; border-radius: 50%;
+    border: 4px solid rgba(232,199,102,.25); border-top-color: #e8c766;
+    animation: sp 0.9s linear infinite;
+  }
+  @keyframes sp { to { transform: rotate(360deg); } }
+  .hold {
+    padding: 30px 16px; font-size: 26px; color: #1a1405; touch-action: none;
+    background: linear-gradient(180deg, #f4d97e, #d4af37);
+    box-shadow: 0 12px 28px rgba(212,175,55,.32);
+  }
+  .hold:active { filter: brightness(1.08); }
+  .hint { text-align: center; color: #aab3c5; font-size: 15px; margin: 14px 0 0; line-height: 1.7; }
+  .secret { text-align: center; }
+  .secret img { max-width: 78%; max-height: 300px; border-radius: 18px; margin: 0 auto 14px; display: block; }
+  .roleTitle { font-size: 38px; font-weight: 900; color: #f4d97e; margin: 4px 0 8px; line-height: 1.25; }
+  .info { font-size: 18px; line-height: 1.85; color: #e9e2cd; margin: 0 0 14px; white-space: pre-wrap; }
+  .badge {
+    display: inline-block; font-size: 19px; font-weight: 900; padding: 10px 18px;
+    border-radius: 999px; margin: 4px 3px; background: rgba(212,175,55,.16);
+    border: 1.5px solid rgba(232,199,102,.55); color: #f4d97e;
+  }
+  .gang { margin-top: 16px; background: rgba(0,0,0,.28); border-radius: 16px; padding: 14px 16px; }
+  .gang h3 { margin: 0 0 8px; font-size: 18px; color: #ff9d9d; }
+  .gang ul { margin: 0; padding: 0; list-style: none; font-size: 19px; font-weight: 700; line-height: 1.9; }
+  .ver { margin-top: 22px; color: #5d687e; font-size: 12px; }
+</style>
+</head>
+<body>
+  <div class="vault">🏦</div>
+  <h1>عملية البنك</h1>
+  <p class="sub">كرتك السري — لا تفرجيه لحدا 🤫</p>
+
+  <!-- 1: join -->
+  <section class="card" id="joinBox">
+    <label for="name">شو اسمك؟</label>
+    <input id="name" type="text" autocomplete="off" maxlength="40" placeholder="اكتب اسمك هون">
+    <div id="codeWrap" class="hidden" style="margin-top:16px">
+      <label for="code">كود الغرفة</label>
+      <input id="code" type="text" autocomplete="off" maxlength="6" placeholder="ABC123" style="direction:ltr;text-transform:uppercase">
+    </div>
+    <button class="primary" id="joinBtn">ادخل اللعبة 🚪</button>
+    <p class="err" id="joinErr"></p>
+  </section>
+
+  <!-- 2: digits + waiting -->
+  <section class="card hidden" id="waitBox">
+    <p class="hello" id="hello"></p>
+    <p class="say" id="say">قول هالرقمين لليدر بصوتك،<br>وهو بيأكد دخولك:</p>
+    <div class="digits" id="digits">--</div>
+    <div class="spin" id="spin"></div>
+    <p class="status waiting" id="waitStatus">بانتظار تأكيد الليدر…</p>
+  </section>
+
+  <!-- 3: dealt -->
+  <section class="card hidden" id="dealBox">
+    <p class="hello" id="dealHello"></p>
+    <button class="hold" id="holdBtn">👁️ اكشف كرتي<br><span style="font-size:16px;font-weight:700">اضغط مطوّلًا… وارفع إصبعك بيختفي</span></button>
+    <div class="secret hidden" id="secret"></div>
+    <p class="hint">تأكد إنه ما حدا شايف شاشتك قبل ما تكشف الكرت.</p>
+  </section>
+
+  <div class="ver">bank-qr v1</div>
+
+<script>
+const API = "https://bank-qr.dahoud-ozret.workers.dev";
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+let room = (params.get("room") || params.get("code") || "").trim().toUpperCase();
+let playerToken = null, myName = "", myDigits = "", receivedSent = false, pollTimer = null;
+
+if (!room) $("codeWrap").classList.remove("hidden");
+
+function show(id) {
+  ["joinBox", "waitBox", "dealBox"].forEach((x) => $(x).classList.toggle("hidden", x !== id));
+}
+function save() {
+  try { localStorage.setItem("bank-qr:" + room, JSON.stringify({ playerToken, myName, myDigits })); } catch (e) {}
+}
+function restore() {
+  try {
+    const s = JSON.parse(localStorage.getItem("bank-qr:" + room) || "null");
+    if (s && s.playerToken) { playerToken = s.playerToken; myName = s.myName || ""; myDigits = s.myDigits || ""; return true; }
+  } catch (e) {}
+  return false;
+}
+async function api(path, opts) {
+  const r = await fetch(API + path, opts);
+  let d = {};
+  try { d = await r.json(); } catch (e) {}
+  if (!r.ok) { const e = new Error(d.error || ("HTTP " + r.status)); e.status = r.status; e.data = d; throw e; }
+  return d;
+}
+
+$("joinBtn").addEventListener("click", async () => {
+  const name = $("name").value.trim();
+  if (!room) room = $("code").value.trim().toUpperCase();
+  $("joinErr").textContent = "";
+  if (!name) { $("joinErr").textContent = "اكتب اسمك أول شي 🙂"; return; }
+  if (!room) { $("joinErr").textContent = "اكتب كود الغرفة اللي عند الليدر"; return; }
+  $("joinBtn").disabled = true;
+  try {
+    const d = await api("/join", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code: room, name }),
+    });
+    playerToken = d.playerToken; myName = d.name; myDigits = d.digits;
+    save(); enterWaiting(); startPolling();
+  } catch (e) {
+    $("joinBtn").disabled = false;
+    $("joinErr").textContent =
+      e.message === "name taken" ? "هالاسم مأخوذ، جرّب اسم ثاني" :
+      e.message === "already dealt" ? "اللعبة بلشت وتوزعت الكروت خلص 😅" :
+      e.message === "room not found" ? "الغرفة مش موجودة أو خلص وقتها — تأكد من الكود عند الليدر" :
+      "صار خطأ، جرّب مرة ثانية";
+  }
+});
+$("name").addEventListener("keydown", (e) => { if (e.key === "Enter") $("joinBtn").click(); });
+
+function enterWaiting() {
+  show("waitBox");
+  $("hello").textContent = "أهلًا " + myName + " 👋";
+  $("digits").textContent = myDigits || "--";
+}
+
+async function poll() {
+  if (!playerToken) return;
+  try {
+    const d = await api("/card?code=" + encodeURIComponent(room) +
+      "&playerToken=" + encodeURIComponent(playerToken));
+    if (d.name) myName = d.name;
+    if (d.digits) myDigits = d.digits;
+    if (d.status === "dealt") { renderCard(d); show("dealBox"); return; }
+    enterWaiting();
+    if (d.confirmed) {
+      $("say").innerHTML = "تمام، الليدر أكّد دخولك ✅";
+      $("waitStatus").textContent = "بانتظار توزيع الكروت…";
+      $("waitStatus").className = "status ok";
+    } else {
+      $("waitStatus").textContent = "بانتظار تأكيد الليدر…";
+      $("waitStatus").className = "status waiting";
+    }
+  } catch (e) {
+    if (e.status === 404 || e.status === 401) {
+      clearInterval(pollTimer);
+      try { localStorage.removeItem("bank-qr:" + room); } catch (err) {}
+      show("joinBox"); $("joinBtn").disabled = false;
+      $("joinErr").textContent = "الغرفة سكّرت أو خلص وقتها — اطلب QR جديد من الليدر";
+      playerToken = null;
+    }
+    // network hiccup: keep polling quietly
+  }
+}
+function startPolling() {
+  clearInterval(pollTimer);
+  poll();
+  pollTimer = setInterval(poll, 2500);
+}
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function renderCard(d) {
+  const c = d.card || d;
+  $("dealHello").textContent = "كرتك جاهز يا " + (d.name || myName) + " 🃏";
+  let html = "";
+  if (c.art && /^(https?:\/\/|data:image\/)/.test(c.art))
+    html += '<img src="' + esc(c.art) + '" alt="">';
+  html += '<div class="roleTitle">' + esc(c.roleTitle || c.role || "") + "</div>";
+  if (c.info) html += '<p class="info">' + esc(c.info) + "</p>";
+  if (c.hasKey)
+    html += '<span class="badge">🔑 معك مفتاح الخزنة' +
+      (c.keysHeld > 1 ? " ×" + esc(c.keysHeld) : "") + "</span>";
+  if (c.secretNumber !== null && c.secretNumber !== undefined && c.secretNumber !== "")
+    html += '<span class="badge">🔢 رقمك السري: <span dir="ltr">' + esc(c.secretNumber) + "</span></span>";
+  if (Array.isArray(c.gangMates) && c.gangMates.length) {
+    html += '<div class="gang"><h3>🎭 رفاقك بالعصابة</h3><ul>' +
+      c.gangMates.map((g) => "<li>" + esc(g) + "</li>").join("") + "</ul></div>";
+  }
+  $("secret").innerHTML = html;
+  if (d.received) receivedSent = true;
+}
+
+// Press-and-hold reveal: release / leave / cancel / tab-hide hides it again.
+const holdBtn = $("holdBtn"), secret = $("secret");
+function reveal(e) {
+  e.preventDefault();
+  secret.classList.remove("hidden");
+  holdBtn.classList.add("hidden");
+  if (!receivedSent) {
+    receivedSent = true;
+    api("/received", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code: room, playerToken }),
+    }).catch(() => { receivedSent = false; });
+  }
+}
+function hide() {
+  secret.classList.add("hidden");
+  holdBtn.classList.remove("hidden");
+}
+holdBtn.addEventListener("pointerdown", reveal);
+["pointerup", "pointercancel", "pointerleave", "contextmenu"].forEach((ev) =>
+  document.addEventListener(ev, (e) => { if (ev === "contextmenu") e.preventDefault(); hide(); }));
+document.addEventListener("visibilitychange", () => { if (document.hidden) hide(); });
+window.addEventListener("blur", hide);
+
+// Resume after refresh / accidental close.
+if (room && restore()) { enterWaiting(); startPolling(); }
+</script>
+</body>
+</html>
