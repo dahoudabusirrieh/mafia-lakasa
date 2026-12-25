@@ -1,0 +1,19 @@
+{
+  "name": "لاكسا مافيا",
+  "short_name": "لاكسا مافيا",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./lakasa.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#180a0c",
+  "theme_color": "#180a0c",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
