@@ -154,10 +154,21 @@ $("joinBtn").addEventListener("click", async () => {
   if (!name) { $("joinErr").textContent = "اكتب اسمك أول شي 🙂"; return; }
   if (!room) { $("joinErr").textContent = "اكتب كود الغرفة اللي عند الليدر"; return; }
   $("joinBtn").disabled = true;
+  // Stable per-room clientId makes re-joining after a lost response return
+  // the same player instead of "name taken".
+  let clientId = "";
+  try {
+    clientId = localStorage.getItem("bank-qr:cid:" + room) || "";
+    if (!clientId) {
+      clientId = [...crypto.getRandomValues(new Uint8Array(16))]
+        .map((x) => x.toString(16).padStart(2, "0")).join("");
+      localStorage.setItem("bank-qr:cid:" + room, clientId);
+    }
+  } catch (e) {}
   try {
     const d = await api("/join", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code: room, name }),
+      body: JSON.stringify({ code: room, name, clientId }),
     });
     playerToken = d.playerToken; myName = d.name; myDigits = d.digits;
     save(); enterWaiting(); startPolling();
