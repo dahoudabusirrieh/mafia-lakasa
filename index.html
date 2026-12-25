@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>لاكسا مافيا · Lakasa Mafia</title>
 <meta name="theme-color" content="#091c1d">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="لاكسا مافيا">
@@ -895,7 +898,7 @@ function deliveryHTML(){
     top=`<button class="bordered" id="queueAll">تحديد الكل للتوزيع بالتتابع</button>`;
   return `<div class="stack">
   <div class="row"><button class="ghost" id="waBack">رجوع</button><div class="spacer"></div>
-  <b>صور واتساب</b><div class="spacer"></div><span>${sent.size} / ${S.names.length}</span></div>
+  <b>صور واتساب</b><span class="muted" style="font-size:11px">v9</span><div class="spacer"></div><span>${sent.size} / ${S.names.length}</span></div>
   <progress value="${sent.size}" max="${S.names.length}"></progress>
   <p class="muted" style="font-size:14px;margin:0">اكبس «ابعت الكرت»، اختار واتساب وبعدين محادثة اللاعب — صورة الكرت بتكون مرفقة جاهزة للإرسال. تأكّد من اسم اللاعب قبل ما تبعت، الصورة فيها دوره السرّي.</p>
   ${top}
@@ -952,22 +955,43 @@ function bindDelivery(){
    when «ابعت الكرت» is pressed — rendering after the tap loses the gesture
    and the old copy-then-wa.me flow silently sent no image. */
 const shareCache=new Map();let preparingCards=false;
-function cardFile(i){
+function cardEntry(i){
   const c=shareCache.get(i);
-  return c&&c.name===S.names[i]&&c.role===S.roles[i]?c.file:null;
+  return c&&c.name===S.names[i]&&c.role===S.roles[i]?c:null;
+}
+function cardFile(i){const c=cardEntry(i);return c?c.file:null;}
+function dataURLToBlob(u){
+  const parts=u.split(","),mime=(parts[0].match(/:(.*?);/)||[])[1]||"image/png";
+  const bin=atob(parts[1]),arr=new Uint8Array(bin.length);
+  for(let k=0;k<bin.length;k++)arr[k]=bin.charCodeAt(k);
+  return new Blob([arr],{type:mime});
+}
+function makeCardFile(blob){
+  try{return new File([blob],"card.png",{type:"image/png"});}
+  catch(_){try{blob.name="card.png";}catch(__){}return blob;}
+}
+async function buildCard(i){
+  const hit=cardEntry(i);if(hit)return hit;
+  const dataUrl=await renderShareCard(S.names[i],S.roles[i]);
+  let file=null;
+  try{file=makeCardFile(dataURLToBlob(dataUrl));}catch(_){}
+  const entry={name:S.names[i],role:S.roles[i],file,dataUrl};
+  shareCache.set(i,entry);return entry;
 }
 async function prepareShareCards(){
   if(preparingCards)return;preparingCards=true;
   try{
     for(let i=0;i<S.names.length;i++){
       if(S.stage!=="delivery"||!S.delivery.whatsapp)break;
-      if(cardFile(i))continue;
-      const blob=await renderShareCard(S.names[i],S.roles[i]);
-      shareCache.set(i,{name:S.names[i],role:S.roles[i],
-        file:new File([blob],"card.png",{type:"image/png"})});
+      if(cardEntry(i))continue;
+      try{await buildCard(i);}catch(_){/* one bad card must not block the rest */}
       await new Promise(r=>setTimeout(r,30));
     }
-  }catch(_){}finally{preparingCards=false;}
+  }finally{preparingCards=false;}
+}
+function canShareFile(file){
+  try{return !!(file&&navigator.canShare&&navigator.canShare({files:[file]}));}
+  catch(_){return false;}
 }
 function markCardSent(i){
   if(!S.delivery.sent.includes(i))S.delivery.sent.push(i);
@@ -976,20 +1000,17 @@ function markCardSent(i){
 }
 async function shareCard(i){
   if(i<0)return;
-  let file=cardFile(i);
-  if(!file){
-    try{
-      const blob=await renderShareCard(S.names[i],S.roles[i]);
-      file=new File([blob],"card.png",{type:"image/png"});
-      shareCache.set(i,{name:S.names[i],role:S.roles[i],file});
-    }catch(_){toast("تعذّر تجهيز الكرت");return;}
+  let entry=cardEntry(i);
+  if(!entry){
+    try{entry=await buildCard(i);}
+    catch(_){waFallback(i,"تجهيز الصورة ما زبط هالمرة، جرّب طريقة ثانية:");return;}
   }
-  if(!(navigator.canShare&&navigator.canShare({files:[file]}))){
-    waFallback(i,"هالجهاز ما بيدعم إرفاق الصورة بالمشاركة.");
+  if(!canShareFile(entry.file)){
+    waFallback(i,"هالمتصفح ما بيدعم إرفاق الصورة بالمشاركة.");
     return;
   }
   try{
-    await navigator.share({files:[file]});
+    await navigator.share({files:[entry.file]});
     markCardSent(i);
     toast("انبعت كرت "+S.names[i]+" ✓");
   }catch(e){
@@ -1005,13 +1026,10 @@ function chatCard(i){
   confirmDlg("افتح محادثة رقم "+S.names[i]+"؟","انسخ الكرت وافتح المحادثة",async()=>{
     const w=window.open("","_blank");
     try{
-      let file=cardFile(i);
-      if(!file){
-        const blob=await renderShareCard(S.names[i],S.roles[i]);
-        file=new File([blob],"card.png",{type:"image/png"});
-        shareCache.set(i,{name:S.names[i],role:S.roles[i],file});
-      }
-      await navigator.clipboard.write([new ClipboardItem({"image/png":file})]);
+      const entry=await buildCard(i);
+      if(!entry.file||typeof ClipboardItem==="undefined"||!navigator.clipboard||!navigator.clipboard.write)
+        throw new Error("clipboard unsupported");
+      await navigator.clipboard.write([new ClipboardItem({"image/png":entry.file})]);
       S.delivery.last=i;save();render();
       clearTimeout(clipboardTimer);
       clipboardTimer=setTimeout(()=>{navigator.clipboard.writeText("").catch(()=>{});},40000);
@@ -1025,24 +1043,22 @@ function chatCard(i){
 }
 async function downloadCard(i){
   try{
-    let file=cardFile(i);
-    if(!file){
-      const blob=await renderShareCard(S.names[i],S.roles[i]);
-      file=new File([blob],"card.png",{type:"image/png"});
-      shareCache.set(i,{name:S.names[i],role:S.roles[i],file});
-    }
+    const entry=await buildCard(i);
     const a=document.createElement("a");
-    a.href=URL.createObjectURL(file);a.download="card.png";a.click();
-    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    a.href=entry.dataUrl;a.download="card.png";
+    document.body.appendChild(a);a.click();a.remove();
     S.delivery.last=i;save();render();
     toast("نزّلت صورة الكرت — ابعتها يدويًا لمحادثة "+S.names[i]);
-  }catch(_){toast("تعذّر تجهيز الكرت");}
+  }catch(_){waFallback(i,"التنزيل ما زبط، جرّب الضغط المطوّل على الصورة:");}
 }
 function waFallback(i,reason){
   const num=bookNumber(S.names[i]);
+  const entry=cardEntry(i);
   openModal(`<div class="stack"><h2 class="title center">كرت ${esc(S.names[i])}</h2>
   <p class="muted center">${esc(reason)} اختار طريقة ثانية:</p>
-  ${navigator.canShare&&cardFile(i)&&navigator.canShare({files:[cardFile(i)]})?`<button class="primary" id="fbShare">🖼️ ابعت الكرت بالمشاركة</button>`:""}
+  ${entry&&entry.dataUrl?`<img src="${entry.dataUrl}" alt="كرت ${esc(S.names[i])}" style="width:min(240px,70vw);margin:0 auto;border-radius:14px;display:block">
+  <p class="muted center" style="font-size:13px;margin:0">أو اضغط مطوّلًا على الصورة واختار مشاركة / حفظ، وبعدين ابعتها لواتساب ${esc(S.names[i])}.</p>`:""}
+  ${canShareFile(entry&&entry.file)?`<button class="primary" id="fbShare">🖼️ ابعت الكرت بالمشاركة</button>`:""}
   ${num?`<button class="bordered" id="fbChat">💬 انسخ وافتح محادثة الرقم</button>`:""}
   <button class="bordered" id="fbDownload">⬇️ نزّل صورة الكرت</button>
   <button class="bordered" id="fbCancel">إلغاء</button></div>`);
@@ -1050,44 +1066,68 @@ function waFallback(i,reason){
   const fc=$("fbChat");if(fc)fc.onclick=()=>{closeModal();chatCard(i);};
   $("fbDownload").onclick=()=>{closeModal();downloadCard(i);};
   $("fbCancel").onclick=closeModal;
+  if(!entry)buildCard(i).then(()=>{if($("fbDownload"))waFallback(i,reason);}).catch(()=>{});
 }
 function manualShare(i){waFallback(i,"طرق إرسال كرت "+S.names[i]+":");}
 /* ShareCard 432x576 @2.5 = 1080x1440 canvas */
 function renderShareCard(player,role){
-  return new Promise((resolve,reject)=>{
-    const c=document.createElement("canvas");c.width=1080;c.height=1440;
-    const x=c.getContext("2d");
-    const g=x.createLinearGradient(0,0,1080,1440);
-    g.addColorStop(0,"#143d3b");g.addColorStop(1,"#050b12");
-    x.fillStyle=g;x.fillRect(0,0,1080,1440);
-    x.strokeStyle="rgba(250,201,117,.65)";x.lineWidth=3;
-    x.beginPath();x.roundRect(30,30,1020,1380,72);x.stroke();
-    x.strokeStyle="rgba(250,201,117,.24)";x.lineWidth=2;
-    x.beginPath();x.roundRect(45,45,990,1350,57);x.stroke();
-    x.textAlign="center";x.direction="rtl";
-    x.fillStyle=GOLD;x.font="bold 60px -apple-system,system-ui,sans-serif";
-    x.fillText("🌙 لاكسا مافيا",540,140);
-    x.fillStyle="rgba(255,255,255,.75)";x.font="600 34px -apple-system,system-ui,sans-serif";
-    x.direction="ltr";x.fillText("Lakasa Mafia",540,190);x.direction="rtl";
-    x.fillStyle="#fff";
-    let size=85;x.font=`800 ${size}px -apple-system,system-ui,sans-serif`;
-    while(x.measureText(player).width>920&&size>30){size-=5;x.font=`800 ${size}px -apple-system,system-ui,sans-serif`;}
-    x.fillText(player,540,265);
-    const img=new Image();
-    img.onload=()=>{
-      x.drawImage(img,190,310,700,700);
-      x.fillStyle=GOLD;x.font="800 88px -apple-system,system-ui,sans-serif";
-      x.fillText(role,540,1120);
-      x.strokeStyle="rgba(250,201,117,.7)";x.lineWidth=2.5;
-      x.beginPath();x.moveTo(330,1175);x.lineTo(460,1175);x.moveTo(620,1175);x.lineTo(750,1175);x.stroke();
-      x.fillStyle=GOLD;x.font="40px sans-serif";x.fillText("♠️",540,1190);
-      x.fillStyle="#fff";x.font="500 43px -apple-system,system-ui,sans-serif";
-      x.fillText("كرتك سرّي، خلّيه بينك وبين حالك",540,1285);
-      c.toBlob(b=>b?resolve(b):reject(new Error("blob")),"image/png");
-    };
-    img.onerror=reject;
-    img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(portraitSVG(role,"share"));
+  const attempt=(W,H)=>new Promise((resolve,reject)=>{
+    try{
+      const c=document.createElement("canvas");c.width=W;c.height=H;
+      const x=c.getContext("2d");if(!x)throw new Error("no 2d context");
+      const u=W/1080;
+      const g=x.createLinearGradient(0,0,W,H);
+      g.addColorStop(0,"#143d3b");g.addColorStop(1,"#050b12");
+      x.fillStyle=g;x.fillRect(0,0,W,H);
+      const frame=(inset,r,style,lw)=>{
+        x.strokeStyle=style;x.lineWidth=lw;x.beginPath();
+        if(x.roundRect)x.roundRect(inset,inset,W-2*inset,H-2*inset,r);
+        else x.rect(inset,inset,W-2*inset,H-2*inset);
+        x.stroke();
+      };
+      frame(30*u,72*u,"rgba(250,201,117,.65)",3*u);
+      frame(45*u,57*u,"rgba(250,201,117,.24)",2*u);
+      x.textAlign="center";x.direction="rtl";
+      x.fillStyle=GOLD;x.font=`bold ${60*u}px -apple-system,system-ui,sans-serif`;
+      x.fillText("🌙 لاكسا مافيا",W/2,140*u);
+      x.fillStyle="rgba(255,255,255,.75)";x.font=`600 ${34*u}px -apple-system,system-ui,sans-serif`;
+      x.direction="ltr";x.fillText("Lakasa Mafia",W/2,190*u);x.direction="rtl";
+      x.fillStyle="#fff";
+      let size=85;x.font=`800 ${size*u}px -apple-system,system-ui,sans-serif`;
+      while(x.measureText(player).width>920*u&&size>30){size-=5;x.font=`800 ${size*u}px -apple-system,system-ui,sans-serif`;}
+      x.fillText(player,W/2,265*u);
+      const finish=()=>{
+        x.fillStyle=GOLD;x.font=`800 ${88*u}px -apple-system,system-ui,sans-serif`;
+        x.fillText(role,W/2,1120*u);
+        x.strokeStyle="rgba(250,201,117,.7)";x.lineWidth=2.5*u;
+        x.beginPath();x.moveTo(330*u,1175*u);x.lineTo(460*u,1175*u);x.moveTo(620*u,1175*u);x.lineTo(750*u,1175*u);x.stroke();
+        x.fillStyle=GOLD;x.font=`${40*u}px sans-serif`;x.fillText("♠️",W/2,1190*u);
+        x.fillStyle="#fff";x.font=`500 ${43*u}px -apple-system,system-ui,sans-serif`;
+        x.fillText("كرتك سرّي، خلّيه بينك وبين حالك",W/2,1285*u);
+        try{
+          const url=c.toDataURL("image/png");
+          if(url&&url.length>100){resolve(url);return;}
+          throw new Error("empty dataURL");
+        }catch(e){
+          if(c.toBlob)c.toBlob(b=>{
+            if(!b){reject(e);return;}
+            const r=new FileReader();
+            r.onload=()=>resolve(r.result);r.onerror=()=>reject(e);
+            r.readAsDataURL(b);
+          },"image/png");
+          else reject(e);
+        }
+      };
+      const img=new Image();
+      let done=false;
+      const once=fn=>()=>{if(!done){done=true;fn();}};
+      img.onload=once(()=>{try{x.drawImage(img,190*u,310*u,700*u,700*u);}catch(_){}finish();});
+      img.onerror=once(()=>finish());
+      setTimeout(once(()=>finish()),2500);
+      img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(portraitSVG(role,"share"));
+    }catch(e){reject(e);}
   });
+  return attempt(1080,1440).catch(()=>attempt(720,960));
 }
 /* ===== Secret card (pass-and-hold) ===== */
 let holdTimer=null,revealTimer=null,holding=false,revealed=false;
