@@ -907,7 +907,7 @@ function deliveryHTML(){
     top=`<button class="bordered" id="queueAll">تحديد الكل للتوزيع بالتتابع</button>`;
   return `<div class="stack">
   <div class="row"><button class="ghost" id="waBack">رجوع</button><div class="spacer"></div>
-  <b>صور واتساب</b><span class="muted" style="font-size:11px">v10</span><div class="spacer"></div><span>${sent.size} / ${S.names.length}</span></div>
+  <b>صور واتساب</b><span class="muted" style="font-size:11px">v11</span><div class="spacer"></div><span>${sent.size} / ${S.names.length}</span></div>
   <progress value="${sent.size}" max="${S.names.length}"></progress>
   <p class="muted" style="font-size:14px;margin:0">اكبس «ابعت الكرت»، اختار واتساب وبعدين محادثة اللاعب — صورة الكرت بتكون مرفقة جاهزة للإرسال. تأكّد من اسم اللاعب قبل ما تبعت، الصورة فيها دوره السرّي.</p>
   ${top}
@@ -1077,84 +1077,163 @@ function waFallback(i,reason){
   if(!entry)buildCard(i).then(()=>{if($("fbDownload"))waFallback(i,reason);}).catch(()=>{});
 }
 function manualShare(i){waFallback(i,"طرق إرسال كرت "+S.names[i]+":");}
-/* ShareCard 432x576 @2.5 = 1080x1440 canvas */
+/* ShareCard 1080x1440 — layout matches the original Xcode card:
+   gold title, player name, LARGE circular portrait sticker, role,
+   divider, secret line. Portrait drawn DIRECTLY on canvas (no SVG
+   Image loading, which silently failed on iPhone leaving empty middle). */
+function drawPortraitCanvas(x,role,cx,cy,diam){
+  const black="#090e18",ivory="#ffe0a8",skin="#db8a54",shade="#804033",accent=ACCENT[role]||GOLD;
+  const sc=diam/240;
+  x.save();
+  x.translate(cx-120*sc,cy-120*sc);x.scale(sc,sc);
+  const P=(color,pts,op)=>{x.globalAlpha=op==null?1:op;x.fillStyle=color;x.beginPath();
+    x.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=2)x.lineTo(pts[i],pts[i+1]);
+    x.closePath();x.fill();x.globalAlpha=1;};
+  const O=(color,ox,oy,w,h,op)=>{x.globalAlpha=op==null?1:op;x.fillStyle=color;x.beginPath();
+    x.ellipse(ox+w/2,oy+h/2,w/2,h/2,0,0,Math.PI*2);x.fill();x.globalAlpha=1;};
+  x.beginPath();x.arc(120,120,112,0,Math.PI*2);x.clip();
+  const g=x.createLinearGradient(0,0,0,240);
+  g.addColorStop(0,black);g.addColorStop(1,accent);
+  x.fillStyle=g;x.fillRect(0,0,240,240);
+  O(ivory,37,20,166,166);
+  for(let i=0;i<13;i++){const tx=i*20,ty=100+(i*31)%55;P(black,[tx,ty,tx-20,ty+84,tx+20,ty+84],.55);}
+  if(role==="بنت الإسعاف")O(black,57,38,126,180);
+  P(black,[5,239,38,183,91,155,150,155,203,185,240,240]);
+  P(accent,[33,231,47,185,91,160,123,222,151,160,195,186,204,238]);
+  P(black,[60,178,89,164,120,218,152,163,183,179,159,195,176,201,142,240,93,240,68,201,83,194]);
+  P(shade,[96,134,144,134,147,173,120,199,92,170]);
+  O(black,67,38,106,120);
+  P(skin,[76,81,114,58,163,81,157,139,131,167,108,167,82,143]);
+  P(shade,[120,63,163,81,157,139,131,167,119,167,119,134,132,131,120,111]);
+  for(const ex of[86,132]){P(black,[ex,106,ex+23,107,ex+17,114,ex+5,113]);O(ivory,ex+10,108,4,4);}
+  P(black,[106,145,135,143,120,148]);
+  if(["مافيا التسكيت","مافيا الاغتيال","مافيا ثالثة"].includes(role)){
+    P(black,[65,76,83,28,121,35,152,25,174,74,216,87,153,99,30,88]);
+    P(accent,[69,64,171,57,174,72,66,78]);
+    P(black,[70,83,171,82,159,122,129,113,118,101,97,120,77,121]);
+    P(accent,[83,103,108,109,93,110]);
+    P(accent,[156,103,132,109,148,110]);
+    if(role==="مافيا ثالثة"){
+      P(black,[73,132,100,142,120,133,143,142,168,132,151,161,119,182,89,161]);
+      P(accent,[106,150,120,141,134,150,120,164]);
+    }else if(role==="مافيا التسكيت"){
+      P(black,[76,117,119,127,161,116,154,160,119,181,83,156]);
+      for(let i=0;i<5;i++){const tx=98+i*10;P(accent,[tx,137,tx+7,149,tx+4,149,tx-3,137]);}
+    }else{
+      P(black,[66,155,43,128,80,141,119,216,167,136,197,120,159,190,117,237]);
+      P(ivory,[150,113,141,133,148,126]);
+    }
+  }else if(role==="شيخ الصالحين"){
+    O(ivory,60,30,120,63);
+    P(GOLD,[64,65,115,80,171,54,177,69,116,94,63,76]);
+    P(ivory,[75,118,93,137,117,132,147,137,162,115,155,169,119,215,84,172]);
+    P(GOLD,[119,206,127,162,153,145,144,179]);
+    P(black,[104,147,135,147,120,152]);
+    for(const ex of[82,132])O(ivory,ex,96,25,6);
+  }else if(role==="بنت الإسعاف"){
+    P(black,[63,89,67,54,105,36,165,56,179,148,140,96,113,78,74,123,56,161]);
+    P(ivory,[72,71,60,38,120,23,180,38,168,71]);
+    P("#ff3b30",[115,32,125,32,125,42,135,42,135,52,125,52,125,62,115,62,115,52,105,52,105,42,115,42]);
+    P(ivory,[86,158,119,192,155,157,143,201,120,226,95,201]);
+  }else if(role==="ولد الصالحين"){
+    P(black,[65,99,50,69,67,73,64,39,84,52,108,22,116,39,157,30,151,45,185,72,166,105,143,75,129,91,104,76,91,96]);
+    P(accent,[60,151,118,179,175,151,157,187,104,201,64,178]);
+    P(ivory,[119,181,124,191,135,192,127,200,129,211,119,205,108,211,111,200,102,192,114,191]);
+  }else{
+    O(black,57,38,128,51);
+    P(accent,[67,75,110,68,176,73,193,89,133,85,72,90]);
+    P(black,[80,122,101,143,119,135,139,142,158,119,154,155,129,178,106,175,84,154]);
+    P(ivory,[109,149,130,149,120,153]);
+    P(ivory,[89,159,119,194,149,159,150,189,119,218,88,188]);
+  }
+  x.restore();
+  x.save();
+  x.strokeStyle=GOLD;x.lineWidth=Math.max(2,diam*0.006);
+  x.beginPath();x.arc(cx,cy,112*sc,0,Math.PI*2);x.stroke();
+  x.restore();
+}
+function drawShareCard(x,W,H,player,role,withPortrait){
+  const u=W/1080;
+  const g=x.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,"#143d3b");g.addColorStop(1,"#050b12");
+  x.fillStyle=g;x.fillRect(0,0,W,H);
+  const frame=(inset,r,style,lw)=>{
+    x.strokeStyle=style;x.lineWidth=lw;x.beginPath();
+    if(x.roundRect)x.roundRect(inset,inset,W-2*inset,H-2*inset,r);
+    else x.rect(inset,inset,W-2*inset,H-2*inset);
+    x.stroke();
+  };
+  frame(34*u,66*u,"rgba(250,201,117,.7)",3*u);
+  frame(48*u,54*u,"rgba(250,201,117,.25)",2*u);
+  x.textAlign="center";x.textBaseline="alphabetic";
+  const fit=(text,weight,start,maxW)=>{
+    let size=start;
+    x.font=`${weight} ${size*u}px -apple-system,system-ui,sans-serif`;
+    while(x.measureText(text).width>maxW*u&&size>28){size-=4;
+      x.font=`${weight} ${size*u}px -apple-system,system-ui,sans-serif`;}
+    return size;
+  };
+  x.direction="rtl";x.fillStyle=GOLD;
+  fit("🌙 لاكسا مافيا","bold",62,760);
+  x.fillText("🌙 لاكسا مافيا",W/2,138*u);
+  x.direction="ltr";x.fillStyle="rgba(255,255,255,.8)";
+  x.font=`600 ${34*u}px -apple-system,system-ui,sans-serif`;
+  x.fillText("Lakasa Mafia",W/2,188*u);
+  x.direction="rtl";x.fillStyle="#fff";
+  fit(player,"800",96,900);
+  x.fillText(player,W/2,292*u);
+  if(withPortrait)drawPortraitCanvas(x,role,W/2,692*u,668*u);
+  x.fillStyle=GOLD;
+  fit(role,"800",94,900);
+  x.fillText(role,W/2,1148*u);
+  x.strokeStyle="rgba(250,201,117,.75)";x.lineWidth=2.5*u;
+  x.beginPath();
+  x.moveTo(320*u,1202*u);x.lineTo(462*u,1202*u);
+  x.moveTo(618*u,1202*u);x.lineTo(760*u,1202*u);
+  x.stroke();
+  x.fillStyle=GOLD;x.font=`${42*u}px sans-serif`;
+  x.fillText("♠",W/2,1218*u);
+  x.fillStyle="#fff";
+  fit("كرتك سرّي، خلّيه بينك وبين حالك","500",45,900);
+  x.fillText("كرتك سرّي، خلّيه بينك وبين حالك",W/2,1306*u);
+}
+function cardDataURL(c){
+  return new Promise((resolve,reject)=>{
+    try{
+      const url=c.toDataURL("image/png");
+      if(url&&url.length>100){resolve(url);return;}
+      throw new Error("empty dataURL");
+    }catch(e){
+      if(c.toBlob)c.toBlob(b=>{
+        if(!b){reject(e);return;}
+        const r=new FileReader();
+        r.onload=()=>resolve(r.result);r.onerror=()=>reject(e);
+        r.readAsDataURL(b);
+      },"image/png");
+      else reject(e);
+    }
+  });
+}
 function renderShareCard(player,role){
   const attempt=(W,H)=>new Promise((resolve,reject)=>{
     try{
       const c=document.createElement("canvas");c.width=W;c.height=H;
       const x=c.getContext("2d");if(!x)throw new Error("no 2d context");
-      const u=W/1080;
-      const g=x.createLinearGradient(0,0,W,H);
-      g.addColorStop(0,"#143d3b");g.addColorStop(1,"#050b12");
-      x.fillStyle=g;x.fillRect(0,0,W,H);
-      const frame=(inset,r,style,lw)=>{
-        x.strokeStyle=style;x.lineWidth=lw;x.beginPath();
-        if(x.roundRect)x.roundRect(inset,inset,W-2*inset,H-2*inset,r);
-        else x.rect(inset,inset,W-2*inset,H-2*inset);
-        x.stroke();
-      };
-      frame(30*u,72*u,"rgba(250,201,117,.65)",3*u);
-      frame(45*u,57*u,"rgba(250,201,117,.24)",2*u);
-      x.textAlign="center";x.direction="rtl";
-      x.fillStyle=GOLD;x.font=`bold ${60*u}px -apple-system,system-ui,sans-serif`;
-      x.fillText("🌙 لاكسا مافيا",W/2,140*u);
-      x.fillStyle="rgba(255,255,255,.75)";x.font=`600 ${34*u}px -apple-system,system-ui,sans-serif`;
-      x.direction="ltr";x.fillText("Lakasa Mafia",W/2,190*u);x.direction="rtl";
-      x.fillStyle="#fff";
-      let size=85;x.font=`800 ${size*u}px -apple-system,system-ui,sans-serif`;
-      while(x.measureText(player).width>920*u&&size>30){size-=5;x.font=`800 ${size*u}px -apple-system,system-ui,sans-serif`;}
-      x.fillText(player,W/2,265*u);
-      const finish=()=>{try{
-        x.fillStyle=GOLD;x.font=`800 ${88*u}px -apple-system,system-ui,sans-serif`;
-        x.fillText(role,W/2,1120*u);
-        x.strokeStyle="rgba(250,201,117,.7)";x.lineWidth=2.5*u;
-        x.beginPath();x.moveTo(330*u,1175*u);x.lineTo(460*u,1175*u);x.moveTo(620*u,1175*u);x.lineTo(750*u,1175*u);x.stroke();
-        x.fillStyle=GOLD;x.font=`${40*u}px sans-serif`;x.fillText("♠️",W/2,1190*u);
-        x.fillStyle="#fff";x.font=`500 ${43*u}px -apple-system,system-ui,sans-serif`;
-        x.fillText("كرتك سرّي، خلّيه بينك وبين حالك",W/2,1285*u);
-        try{
-          const url=c.toDataURL("image/png");
-          if(url&&url.length>100){resolve(url);return;}
-          throw new Error("empty dataURL");
-        }catch(e){
-          if(c.toBlob)c.toBlob(b=>{
-            if(!b){reject(e);return;}
-            const r=new FileReader();
-            r.onload=()=>resolve(r.result);r.onerror=()=>reject(e);
-            r.readAsDataURL(b);
-          },"image/png");
-          else reject(e);
-        }
-      }catch(e){reject(e);}};
-      const img=new Image();
-      let done=false;
-      const once=fn=>()=>{if(!done){done=true;fn();}};
-      img.onload=once(()=>{try{x.drawImage(img,190*u,310*u,700*u,700*u);}catch(_){}finish();});
-      img.onerror=once(()=>finish());
-      setTimeout(once(()=>finish()),2500);
-      img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(portraitSVG(role,"share"));
+      drawShareCard(x,W,H,player,role,true);
+      cardDataURL(c).then(resolve,reject);
     }catch(e){reject(e);}
   });
   return attempt(1080,1440).catch(()=>attempt(720,960)).catch(()=>plainShareCard(player,role));
 }
-/* Last resort: plain styled card, text only — no portrait/SVG/gradient,
-   so it succeeds even where the fancy render fails. */
+/* Last resort: same balanced layout at half size, portrait included;
+   text-only only if even that throws. */
 function plainShareCard(player,role){
   return new Promise((resolve,reject)=>{
     try{
       const W=540,H=720,c=document.createElement("canvas");c.width=W;c.height=H;
       const x=c.getContext("2d");if(!x)throw new Error("no 2d context");
-      x.fillStyle="#0d2b2a";x.fillRect(0,0,W,H);
-      x.strokeStyle="#fac975";x.lineWidth=3;x.strokeRect(18,18,W-36,H-36);
-      x.textAlign="center";x.direction="rtl";
-      x.fillStyle="#fac975";x.font="bold 34px sans-serif";
-      x.fillText("لاكسا مافيا",W/2,90);
-      x.fillStyle="#ffffff";x.font="800 44px sans-serif";
-      x.fillText(player,W/2,300);
-      x.fillStyle="#fac975";x.font="800 48px sans-serif";
-      x.fillText(role,W/2,420);
-      x.fillStyle="#ffffff";x.font="500 24px sans-serif";
-      x.fillText("كرتك سرّي، خلّيه بينك وبين حالك",W/2,560);
+      try{drawShareCard(x,W,H,player,role,true);}
+      catch(_){drawShareCard(x,W,H,player,role,false);}
       let url=null;
       try{url=c.toDataURL("image/png");}catch(_){}
       if(!url||url.length<100){try{url=c.toDataURL("image/jpeg",0.9);}catch(_){}}
