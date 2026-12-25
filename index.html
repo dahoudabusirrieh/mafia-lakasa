@@ -890,22 +890,24 @@ function deliveryHTML(){
     top=`<button class="primary" id="confirmSent">أرسلت صورة ${esc(S.names[d.last])} ✓</button>`;
   else if(d.queued){
     const i=S.names.findIndex((_,x)=>!sent.has(x));
-    if(i>=0)top=`<button class="primary" id="queueNext">صورة ${esc(S.names[i])}</button>`;
+    if(i>=0)top=`<button class="primary" id="queueNext">ابعت كرت ${esc(S.names[i])}</button>`;
   }else if(sent.size!==S.names.length)
     top=`<button class="bordered" id="queueAll">تحديد الكل للتوزيع بالتتابع</button>`;
   return `<div class="stack">
   <div class="row"><button class="ghost" id="waBack">رجوع</button><div class="spacer"></div>
   <b>صور واتساب</b><div class="spacer"></div><span>${sent.size} / ${S.names.length}</span></div>
   <progress value="${sent.size}" max="${S.names.length}"></progress>
-  <p class="muted" style="font-size:14px;margin:0">«صورة» بتنسخ الكرت وبتفتح واتساب. تأكّد من الاسم، اضغط مطوّلًا بخانة الرسالة واختار «لصق» ثم إرسال. النسخة بتنمسح عند الرجوع أو بعد ٤٠ ثانية.</p>
+  <p class="muted" style="font-size:14px;margin:0">اكبس «ابعت الكرت»، اختار واتساب وبعدين محادثة اللاعب — صورة الكرت بتكون مرفقة جاهزة للإرسال. تأكّد من اسم اللاعب قبل ما تبعت، الصورة فيها دوره السرّي.</p>
   ${top}
   <div class="stack" style="gap:9px">${S.names.map((n,i)=>`
     <div class="card row" style="border-radius:16px">
       <div><b>${esc(n)}</b><br>
       <button class="ghost" data-num="${i}" dir="ltr" style="padding:2px 0;font-size:13px">✏️ ${esc(bookNumber(n)||"إضافة رقم")}</button></div>
       <div class="spacer"></div>
-      ${bookNumber(n)?`<a href="https://wa.me/${bookNumber(n).slice(1)}" target="_blank" rel="noopener" aria-label="فتح واتساب ${esc(n)}" style="font-size:22px;text-decoration:none">💬</a>`:""}
-      <button class="bordered" data-share="${i}" style="width:auto;min-height:42px;padding:6px 14px" aria-label="صورة ${esc(n)}">🖼️ صورة</button>
+      <div class="stack" style="gap:4px;align-items:stretch">
+      <button class="primary" data-share="${i}" style="width:auto;min-height:42px;padding:6px 14px" aria-label="ابعت كرت ${esc(n)}">🖼️ ابعت الكرت</button>
+      ${bookNumber(n)?`<button class="ghost" data-chat="${i}" style="padding:2px 4px;font-size:13px" aria-label="افتح محادثة رقم ${esc(n)}">💬 افتح محادثة الرقم</button>`:""}
+      </div>
       <button class="iconbtn" data-sent="${i}" aria-label="تأكيد إرسال صورة ${esc(n)}">${sent.has(i)?"✅":"⚪"}</button>
     </div>`).join("")}</div>
   ${sent.size===S.names.length?`<button class="primary" id="startGame">بدء اللعبة</button>`:""}
@@ -934,6 +936,8 @@ function bindDelivery(){
     b.onclick=()=>shareCard(+b.dataset.share);
     b.oncontextmenu=e=>{e.preventDefault();manualShare(+b.dataset.share);};
   });
+  document.querySelectorAll("[data-chat]").forEach(b=>b.onclick=()=>chatCard(+b.dataset.chat));
+  prepareShareCards();
   document.querySelectorAll("[data-sent]").forEach(b=>b.onclick=()=>{
     const i=+b.dataset.sent;
     d.sent=d.sent.includes(i)?d.sent.filter(x=>x!==i):[...d.sent,i];
@@ -943,36 +947,111 @@ function bindDelivery(){
   if(sg)sg.onclick=()=>{S.delivery={whatsapp:false,sent:[],queued:false,last:null};
     S.stage="done";cue("Storm");save();render();};
 }
+/* Card images are pre-rendered while this screen is open: iOS only opens
+   the share sheet from inside the tap, so the PNG must already exist
+   when «ابعت الكرت» is pressed — rendering after the tap loses the gesture
+   and the old copy-then-wa.me flow silently sent no image. */
+const shareCache=new Map();let preparingCards=false;
+function cardFile(i){
+  const c=shareCache.get(i);
+  return c&&c.name===S.names[i]&&c.role===S.roles[i]?c.file:null;
+}
+async function prepareShareCards(){
+  if(preparingCards)return;preparingCards=true;
+  try{
+    for(let i=0;i<S.names.length;i++){
+      if(S.stage!=="delivery"||!S.delivery.whatsapp)break;
+      if(cardFile(i))continue;
+      const blob=await renderShareCard(S.names[i],S.roles[i]);
+      shareCache.set(i,{name:S.names[i],role:S.roles[i],
+        file:new File([blob],"card.png",{type:"image/png"})});
+      await new Promise(r=>setTimeout(r,30));
+    }
+  }catch(_){}finally{preparingCards=false;}
+}
+function markCardSent(i){
+  if(!S.delivery.sent.includes(i))S.delivery.sent.push(i);
+  if(S.delivery.last===i)S.delivery.last=null;
+  save();render();
+}
 async function shareCard(i){
   if(i<0)return;
-  const num=bookNumber(S.names[i]);
-  if(!num){manualShare(i);return;}
-  try{
-    const blob=await renderShareCard(S.names[i],S.roles[i]);
-    await navigator.clipboard.write([new ClipboardItem({"image/png":blob})]);
-    S.delivery.last=i;save();render();
-    clearTimeout(clipboardTimer);
-    clipboardTimer=setTimeout(()=>{navigator.clipboard.writeText("").catch(()=>{});},40000);
-    window.open("https://wa.me/"+num.slice(1),"_blank");
-  }catch(_){manualShare(i);}
-}
-function manualShare(i){
-  confirmDlg("مشاركة كرت "+S.names[i]+" فقط؟","اختيار محادثة "+S.names[i],async()=>{
+  let file=cardFile(i);
+  if(!file){
     try{
       const blob=await renderShareCard(S.names[i],S.roles[i]);
-      S.delivery.last=i;save();
-      const file=new File([blob],"card.png",{type:"image/png"});
-      if(navigator.canShare&&navigator.canShare({files:[file]}))
-        await navigator.share({files:[file]});
-      else{
-        const a=document.createElement("a");
-        a.href=URL.createObjectURL(blob);a.download="card.png";a.click();
-        setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-      }
-      render();
-    }catch(_){toast("تعذّر تجهيز الكرت");}
-  },"تأكد من محادثة "+S.names[i]+" "+bookNumber(S.names[i])+" قبل الإرسال. الصورة فيها الدور السرّي.");
+      file=new File([blob],"card.png",{type:"image/png"});
+      shareCache.set(i,{name:S.names[i],role:S.roles[i],file});
+    }catch(_){toast("تعذّر تجهيز الكرت");return;}
+  }
+  if(!(navigator.canShare&&navigator.canShare({files:[file]}))){
+    waFallback(i,"هالجهاز ما بيدعم إرفاق الصورة بالمشاركة.");
+    return;
+  }
+  try{
+    await navigator.share({files:[file]});
+    markCardSent(i);
+    toast("انبعت كرت "+S.names[i]+" ✓");
+  }catch(e){
+    if(e&&e.name==="AbortError")toast("ما انبعت الكرت — لغيت المشاركة");
+    else waFallback(i,"المشاركة ما زبطت هالمرة.");
+  }
 }
+/* Secondary: copy the image, then open the saved number's chat for pasting.
+   wa.me cannot attach images, so this only works if the copy succeeded —
+   and we say so honestly when it did not. */
+function chatCard(i){
+  const num=bookNumber(S.names[i]);if(!num)return;
+  confirmDlg("افتح محادثة رقم "+S.names[i]+"؟","انسخ الكرت وافتح المحادثة",async()=>{
+    const w=window.open("","_blank");
+    try{
+      let file=cardFile(i);
+      if(!file){
+        const blob=await renderShareCard(S.names[i],S.roles[i]);
+        file=new File([blob],"card.png",{type:"image/png"});
+        shareCache.set(i,{name:S.names[i],role:S.roles[i],file});
+      }
+      await navigator.clipboard.write([new ClipboardItem({"image/png":file})]);
+      S.delivery.last=i;save();render();
+      clearTimeout(clipboardTimer);
+      clipboardTimer=setTimeout(()=>{navigator.clipboard.writeText("").catch(()=>{});},40000);
+      const url="https://wa.me/"+num.slice(1);
+      if(w)w.location=url;else window.location.href=url;
+    }catch(_){
+      if(w)w.close();
+      waFallback(i,"نسخ الصورة ما زبط على هالجهاز، فما فتحت المحادثة بدونها.");
+    }
+  },"بينسخ صورة الكرت وبيفتح محادثة "+num+". بالمحادثة اضغط مطوّلًا بخانة الرسالة واختار «لصق» ثم إرسال. النسخة بتنمسح عند الرجوع أو بعد ٤٠ ثانية.");
+}
+async function downloadCard(i){
+  try{
+    let file=cardFile(i);
+    if(!file){
+      const blob=await renderShareCard(S.names[i],S.roles[i]);
+      file=new File([blob],"card.png",{type:"image/png"});
+      shareCache.set(i,{name:S.names[i],role:S.roles[i],file});
+    }
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(file);a.download="card.png";a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    S.delivery.last=i;save();render();
+    toast("نزّلت صورة الكرت — ابعتها يدويًا لمحادثة "+S.names[i]);
+  }catch(_){toast("تعذّر تجهيز الكرت");}
+}
+function waFallback(i,reason){
+  const num=bookNumber(S.names[i]);
+  openModal(`<div class="stack"><h2 class="title center">كرت ${esc(S.names[i])}</h2>
+  <p class="muted center">${esc(reason)} اختار طريقة ثانية:</p>
+  ${navigator.canShare&&cardFile(i)&&navigator.canShare({files:[cardFile(i)]})?`<button class="primary" id="fbShare">🖼️ ابعت الكرت بالمشاركة</button>`:""}
+  ${num?`<button class="bordered" id="fbChat">💬 انسخ وافتح محادثة الرقم</button>`:""}
+  <button class="bordered" id="fbDownload">⬇️ نزّل صورة الكرت</button>
+  <button class="bordered" id="fbCancel">إلغاء</button></div>`);
+  const fs=$("fbShare");if(fs)fs.onclick=()=>{closeModal();shareCard(i);};
+  const fc=$("fbChat");if(fc)fc.onclick=()=>{closeModal();chatCard(i);};
+  $("fbDownload").onclick=()=>{closeModal();downloadCard(i);};
+  $("fbCancel").onclick=closeModal;
+}
+function manualShare(i){waFallback(i,"طرق إرسال كرت "+S.names[i]+":");}
 /* ShareCard 432x576 @2.5 = 1080x1440 canvas */
 function renderShareCard(player,role){
   return new Promise((resolve,reject)=>{
